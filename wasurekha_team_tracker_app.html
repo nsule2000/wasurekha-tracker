@@ -1,0 +1,2042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WASUREKHA Team Tracker — Wasurekha Property & Loans</title>
+  <style>
+    /* =======================================================================
+       SELF-CONTAINED MOBILE-FIRST DESIGN SYSTEM (NO EXTERNAL DEPENDENCIES)
+       ======================================================================= */
+    :root {
+      --bg-canvas: #eef2f6;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --brand-navy: #16324f;
+      --brand-navy-dark: #0e2238;
+      --brand-sky: #0284c7;
+      --brand-sky-soft: #e0f2fe;
+      --accent-emerald: #059669;
+      --accent-emerald-soft: #d1fae5;
+      --accent-amber: #d97706;
+      --accent-amber-soft: #fef3c7;
+      --accent-rose: #dc2626;
+      --accent-rose-soft: #fee2e2;
+      --accent-indigo: #4f46e5;
+      --accent-indigo-soft: #e0e7ff;
+      --accent-purple: #7c3aed;
+      --accent-purple-soft: #ede9fe;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-light: #e2e8f0;
+      --border-medium: #cbd5e1;
+      --radius-xl: 20px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-pill: 999px;
+      --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.05);
+      --shadow-shell: 0 20px 50px rgba(15, 23, 42, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(145deg, #e2e8f0 0%, #f1f5f9 55%, #dbeafe 100%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      line-height: 1.45;
+    }
+
+    @media (min-width: 640px) {
+      body {
+        padding: 20px 14px;
+      }
+    }
+
+    /* Mobile App Container */
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      background: var(--bg-canvas);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    @media (min-width: 640px) {
+      .app-shell {
+        min-height: 820px;
+        border-radius: 28px;
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        box-shadow: var(--shadow-shell);
+      }
+    }
+
+    /* Toast Notification Banner */
+    .toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 410px;
+      z-index: 9999;
+      padding: 12px 14px;
+      border-radius: var(--radius-lg);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 12px 24px rgba(15, 23, 42, 0.25);
+    }
+
+    .toast.hidden {
+      display: none;
+    }
+
+    .toast-success { background: var(--accent-emerald); }
+    .toast-error { background: var(--accent-rose); }
+    .toast-warning { background: var(--accent-amber); }
+    .toast-info { background: var(--brand-navy); }
+
+    .toast-close {
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: #ffffff;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Top Header & Role Navigation */
+    .app-header {
+      background: linear-gradient(135deg, var(--brand-navy) 0%, #1d4ed8 180%);
+      color: #ffffff;
+      padding: 16px 16px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: 0 6px 18px rgba(22, 50, 79, 0.22);
+    }
+
+    .header-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .brand-eyebrow {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #bae6fd;
+      font-weight: 700;
+      display: block;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      margin-top: 1px;
+    }
+
+    .date-chip {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .role-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: var(--brand-navy-dark);
+      padding: 4px;
+      border-radius: var(--radius-lg);
+    }
+
+    .role-tab {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 8px 4px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: center;
+    }
+
+    .role-tab:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .role-tab.active {
+      background: #ffffff;
+      color: var(--brand-navy);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+    }
+
+    /* Main Content Area */
+    .app-main {
+      flex: 1;
+      padding: 14px 14px 76px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Cards & Surfaces */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl);
+      padding: 15px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .card-subtitle {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    /* Flex & Grid Utilities */
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .row-start {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stack-sm {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stack-md {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Form Controls */
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      border: 1.5px solid var(--border-medium);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-family: inherit;
+      padding: 9px 11px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--brand-navy);
+      box-shadow: 0 0 0 3px rgba(22, 50, 79, 0.12);
+    }
+
+    .input-highlight {
+      border-color: var(--accent-emerald);
+      background: #f0fdf4;
+      font-weight: 800;
+      color: #065f46;
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 62px;
+    }
+
+    /* Segmented Sub-Tabs */
+    .sub-tabs {
+      display: grid;
+      gap: 6px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-light);
+    }
+
+    .sub-tabs-2 { grid-template-columns: repeat(2, 1fr); }
+    .sub-tabs-3 { grid-template-columns: repeat(3, 1fr); }
+
+    .sub-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 8px 6px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .sub-tab.active {
+      background: var(--bg-surface);
+      color: var(--brand-navy);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Filter Pills */
+    .pill-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .pill-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-pill {
+      border: 1px solid var(--border-medium);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-pill.active {
+      background: var(--brand-navy);
+      color: #ffffff;
+      border-color: var(--brand-navy);
+    }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: var(--radius-lg);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 11px 14px;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:active {
+      transform: scale(0.985);
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .btn-sm {
+      padding: 7px 11px;
+      font-size: 11.5px;
+      border-radius: var(--radius-md);
+    }
+
+    .btn-primary {
+      background: var(--brand-navy);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--brand-navy-dark);
+    }
+
+    .btn-success {
+      background: var(--accent-emerald);
+      color: #ffffff;
+    }
+
+    .btn-success:hover {
+      background: #047857;
+    }
+
+    .btn-sky {
+      background: var(--brand-sky);
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      background: #cbd5e1;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+    }
+
+    .badge-navy { background: var(--brand-sky-soft); color: var(--brand-navy); }
+    .badge-emerald { background: var(--accent-emerald-soft); color: #065f46; }
+    .badge-amber { background: var(--accent-amber-soft); color: #92400e; }
+    .badge-rose { background: var(--accent-rose-soft); color: #991b1b; }
+    .badge-indigo { background: var(--accent-indigo-soft); color: #3730a3; }
+    .badge-purple { background: var(--accent-purple-soft); color: #5b21b6; }
+    .badge-neutral { background: #f1f5f9; color: var(--text-secondary); }
+
+    /* Routing & Sync Callouts */
+    .routing-box {
+      background: #ecfdf5;
+      border: 1.5px solid #6ee7b7;
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .sync-box-ops {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: var(--radius-md);
+      padding: 9px 11px;
+      font-size: 11.5px;
+      color: #0c4a6e;
+    }
+
+    .sync-box-sales {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: var(--radius-md);
+      padding: 9px 11px;
+      font-size: 11.5px;
+      color: #78350f;
+    }
+
+    /* Document Checklist Chips */
+    .doc-chip {
+      border: 1px solid var(--border-medium);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border-radius: var(--radius-md);
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .doc-chip.checked {
+      background: var(--accent-emerald-soft);
+      border-color: #34d399;
+      color: #065f46;
+    }
+
+    /* KPI Stat Boxes */
+    .kpi-box {
+      border-radius: var(--radius-lg);
+      padding: 10px 8px;
+      text-align: center;
+      border: 1px solid var(--border-light);
+    }
+
+    .kpi-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      display: block;
+    }
+
+    .kpi-value {
+      font-size: 15px;
+      font-weight: 800;
+      margin-top: 2px;
+      display: block;
+    }
+
+    /* List & Timeline Helpers */
+    .list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 0;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 12px;
+    }
+
+    .list-row:last-child {
+      border-bottom: none;
+    }
+
+    .timeline-item {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      padding-left: 8px;
+      border-left: 2px solid #cbd5e1;
+      margin-top: 4px;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border-light);
+      margin: 4px 0;
+    }
+
+    /* Bottom Quick Nav / Status Bar */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 440px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border-light);
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+      z-index: 30;
+    }
+
+    @media (min-width: 640px) {
+      .bottom-bar {
+        position: static;
+        transform: none;
+        border-radius: 0 0 28px 28px;
+      }
+      .app-main {
+        padding-bottom: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Non-blocking Toast Message Box -->
+  <div id="toast" class="toast hidden toast-info" role="status" aria-live="polite">
+    <span id="toast-text"></span>
+    <button type="button" class="toast-close" onclick="window.hideToast()" aria-label="Close">&times;</button>
+  </div>
+
+  <!-- Mobile App Shell -->
+  <div class="app-shell">
+    <!-- Top App Header & Four Role Switcher Tabs -->
+    <header class="app-header">
+      <div class="header-top">
+        <div>
+          <span class="brand-eyebrow">Wasurekha Property &amp; Loans</span>
+          <h1 class="brand-title">WASUREKHA Team Tracker</h1>
+        </div>
+        <span class="date-chip">03 Dec 2026</span>
+      </div>
+
+      <nav class="role-tabs" aria-label="Team Roles">
+        <button type="button" id="role-btn-telecaller" class="role-tab active" onclick="window.switchRole('telecaller')">Telecaller</button>
+        <button type="button" id="role-btn-sales" class="role-tab" onclick="window.switchRole('sales')">Sales</button>
+        <button type="button" id="role-btn-operations" class="role-tab" onclick="window.switchRole('operations')">Operations</button>
+        <button type="button" id="role-btn-admin" class="role-tab" onclick="window.switchRole('admin')">Admin / MD</button>
+      </nav>
+    </header>
+
+    <!-- Dynamic Role View Container -->
+    <main id="app-main" class="app-main"></main>
+
+    <!-- Bottom Pipeline Status Strip -->
+    <footer class="bottom-bar">
+      <span id="sync-status-label">Local + Sheet Ready</span>
+      <span id="pipeline-counts" style="font-weight: 700; color: var(--brand-navy);">HL/LAP: 1 • BL/PL: 2 • Car: 2</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         CONSTANTS & DEPARTMENT AUTO-ROUTING RULES
+         ===================================================================== */
+      const STORAGE_KEY = "wasurekha_tracker_state_dec03_2026_v1";
+      const TODAY_DATE = "03/12/2026";
+
+      const CALLERS = [
+        "Sayali Thakare",
+        "Neha Paleja",
+        "Krushnai Dhote",
+        "Pragati Shirke",
+        "Saudagar",
+        "Poonam Wankhade"
+      ];
+
+      const LOAN_PRODUCTS = [
+        "Car Loan",
+        "Car BT Top-up / Refinance",
+        "Home Loan (HL)",
+        "Loan Against Property (LAP)",
+        "Personal Loan (PL)",
+        "Business Loan (BL)"
+      ];
+
+      const OPS_DEPARTMENTS = [
+        { id: "Secured (HL/LAP)", short: "Secured HL/LAP" },
+        { id: "Unsecured (BL/PL)", short: "Unsecured BL/PL" },
+        { id: "Car Loan", short: "Car Loan" }
+      ];
+
+      const LENDERS = [
+        "HDFC Bank",
+        "Canara Bank",
+        "Piramal Finance",
+        "AU Small Finance Bank",
+        "State Bank of India (SBI)",
+        "Axis Bank",
+        "Bajaj Finserv"
+      ];
+
+      const OPS_STAGES = [
+        "Docs Received",
+        "Logged In",
+        "Query / Hold",
+        "PD / Valuation",
+        "Sanctioned",
+        "Disbursed",
+        "Rejected"
+      ];
+
+      const SALES_STATUSES = [
+        "Meeting Scheduled",
+        "Meeting Done",
+        "Docs Pending",
+        "Rescheduled",
+        "Not Eligible"
+      ];
+
+      const DOC_CHECKLIST = [
+        "KYC",
+        "Bank Statement",
+        "Income Docs",
+        "RC / Property Docs"
+      ];
+
+      const BLOCKED_GENERIC_GOALS = [
+        "i will do my best",
+        "i will do my 100%",
+        "i try my best",
+        "today i will achieve my target",
+        "doing my best",
+        "will work hard"
+      ];
+
+      /**
+       * Maps any loan product to its corresponding Operations desk:
+       * - Home Loan / LAP -> Secured (HL/LAP)
+       * - Personal Loan / Business Loan -> Unsecured (BL/PL)
+       * - Car Loan / Car BT Top-up / Refinance -> Car Loan
+       */
+      function resolveOperationsDepartment(product) {
+        if (product === "Home Loan (HL)" || product === "Loan Against Property (LAP)") {
+          return "Secured (HL/LAP)";
+        }
+        if (product === "Personal Loan (PL)" || product === "Business Loan (BL)") {
+          return "Unsecured (BL/PL)";
+        }
+        return "Car Loan";
+      }
+
+      /* =====================================================================
+         INITIAL SEED DATA FOR DECEMBER 3, 2026
+         ===================================================================== */
+      function getSeedState() {
+        return {
+          activeRole: "telecaller",
+          telecallerSubTab: "evening",
+          selectedCaller: "Sayali Thakare",
+          salesDeptFilter: "ALL",
+          opsDeptTab: "Car Loan",
+          sheetWebhookUrl: "",
+
+          morningCommitments: [
+            {
+              id: "mc-101",
+              date: TODAY_DATE,
+              caller: "Sayali Thakare",
+              followups: 2,
+              product: "Car Loan",
+              filesToProcess: 1,
+              meetingsCount: 1,
+              meetingDetails: "Sunil Patil - 3:30 PM (Car BT)",
+              goal: "Complete 105 outbound calls & collect bank statement for Car BT file",
+              submittedAt: "10:28 AM"
+            },
+            {
+              id: "mc-102",
+              date: TODAY_DATE,
+              caller: "Neha Paleja",
+              followups: 1,
+              product: "Home Loan (HL)",
+              filesToProcess: 1,
+              meetingsCount: 1,
+              meetingDetails: "Amit Verma - 2:00 PM (Property Docs)",
+              goal: "Follow up Amit Verma property papers & log 1 Home Loan case",
+              submittedAt: "10:31 AM"
+            },
+            {
+              id: "mc-103",
+              date: TODAY_DATE,
+              caller: "Krushnai Dhote",
+              followups: 2,
+              product: "Car Loan",
+              filesToProcess: 1,
+              meetingsCount: 1,
+              meetingDetails: "Ramesh Deshmukh - 12:30 PM",
+              goal: "Follow up 2 Car Loan prospects & complete 95 fresh calls",
+              submittedAt: "10:34 AM"
+            },
+            {
+              id: "mc-104",
+              date: TODAY_DATE,
+              caller: "Pragati Shirke",
+              followups: 1,
+              product: "Car Loan",
+              filesToProcess: 0,
+              meetingsCount: 0,
+              meetingDetails: "-",
+              goal: "Make 105 calls & generate 1 interested Car Loan lead",
+              submittedAt: "10:39 AM"
+            },
+            {
+              id: "mc-105",
+              date: TODAY_DATE,
+              caller: "Saudagar",
+              followups: 2,
+              product: "Personal Loan (PL)",
+              filesToProcess: 1,
+              meetingsCount: 0,
+              meetingDetails: "-",
+              goal: "Complete 120 calls & collect salary slips for 1 PL lead",
+              submittedAt: "11:05 AM"
+            }
+          ],
+
+          eveningReports: [
+            {
+              id: "er-201",
+              date: TODAY_DATE,
+              caller: "Sayali Thakare",
+              totalCalls: 96,
+              offCalls: 13,
+              noResponse: 12,
+              notInterested: 70,
+              interested: 1,
+              submittedAt: "06:58 PM"
+            },
+            {
+              id: "er-202",
+              date: TODAY_DATE,
+              caller: "Neha Paleja",
+              totalCalls: 115,
+              offCalls: 12,
+              noResponse: 20,
+              notInterested: 82,
+              interested: 1,
+              submittedAt: "07:01 PM"
+            },
+            {
+              id: "er-203",
+              date: TODAY_DATE,
+              caller: "Krushnai Dhote",
+              totalCalls: 86,
+              offCalls: 11,
+              noResponse: 10,
+              notInterested: 64,
+              interested: 1,
+              submittedAt: "07:02 PM"
+            },
+            {
+              id: "er-204",
+              date: TODAY_DATE,
+              caller: "Pragati Shirke",
+              totalCalls: 105,
+              offCalls: 18,
+              noResponse: 26,
+              notInterested: 60,
+              interested: 1,
+              submittedAt: "07:04 PM"
+            },
+            {
+              id: "er-205",
+              date: TODAY_DATE,
+              caller: "Saudagar",
+              totalCalls: 120,
+              offCalls: 30,
+              noResponse: 55,
+              notInterested: 33,
+              interested: 2,
+              submittedAt: "07:12 PM"
+            },
+            {
+              id: "er-206",
+              date: TODAY_DATE,
+              caller: "Poonam Wankhade",
+              totalCalls: 110,
+              offCalls: 30,
+              noResponse: 20,
+              notInterested: 57,
+              interested: 3,
+              submittedAt: "07:15 PM"
+            }
+          ],
+
+          leads: [
+            {
+              id: "LD-301",
+              date: TODAY_DATE,
+              customerName: "Ramesh Deshmukh",
+              phone: "9823011223",
+              product: "Car Loan",
+              department: "Car Loan",
+              amount: "₹7,50,000",
+              telecaller: "Krushnai Dhote",
+              nextFollowup: "04/12/2026",
+              salesStatus: "Meeting Done",
+              docsHandedOver: true,
+              docs: ["KYC", "Bank Statement", "RC / Property Docs"],
+              salesRemarks: "Met customer; KYC, 6m statement & RC copy shared with Car Loan Ops.",
+              lender: "HDFC Bank",
+              opsStage: "Logged In",
+              lanNumber: "HDFC-CL-88412",
+              opsRemarks: "File logged in HDFC Bank; FI verification underway.",
+              timeline: [
+                "10:40 AM • Telecaller (Krushnai Dhote) routed Car Loan lead to Sales & Car Loan Ops",
+                "01:30 PM • Sales marked Meeting Done & handed over KYC + Bank + RC docs",
+                "03:15 PM • Car Loan Ops set stage to Logged In (HDFC Bank)"
+              ]
+            },
+            {
+              id: "LD-302",
+              date: TODAY_DATE,
+              customerName: "Sunil Patil",
+              phone: "9765400981",
+              product: "Car BT Top-up / Refinance",
+              department: "Car Loan",
+              amount: "₹5,20,000",
+              telecaller: "Sayali Thakare",
+              nextFollowup: "04/12/2026",
+              salesStatus: "Docs Pending",
+              docsHandedOver: false,
+              docs: ["KYC", "RC / Property Docs"],
+              salesRemarks: "Foreclosure letter & updated bank statement awaited today.",
+              lender: "AU Small Finance Bank",
+              opsStage: "Docs Received",
+              lanNumber: "",
+              opsRemarks: "Awaiting bank statement from Sales before login.",
+              timeline: [
+                "11:15 AM • Telecaller (Sayali Thakare) routed Car BT Top-up to Sales & Car Loan Ops",
+                "02:20 PM • Sales collected KYC & RC copy; bank statement pending"
+              ]
+            },
+            {
+              id: "LD-303",
+              date: TODAY_DATE,
+              customerName: "Amit Verma",
+              phone: "9552044312",
+              product: "Home Loan (HL)",
+              department: "Secured (HL/LAP)",
+              amount: "₹28,00,000",
+              telecaller: "Neha Paleja",
+              nextFollowup: "04/12/2026",
+              salesStatus: "Meeting Done",
+              docsHandedOver: true,
+              docs: ["KYC", "Bank Statement", "Income Docs", "RC / Property Docs"],
+              salesRemarks: "Full property chain & ITR set handed over to Secured HL/LAP desk.",
+              lender: "Canara Bank",
+              opsStage: "Sanctioned",
+              lanNumber: "CNRB-HL-2026-419",
+              opsRemarks: "Sanction letter approved by Canara Bank; legal clear.",
+              timeline: [
+                "10:50 AM • Telecaller (Neha Paleja) routed Home Loan to Sales & Secured (HL/LAP) Ops",
+                "02:45 PM • Sales completed visit & handed over complete property file",
+                "05:30 PM • Secured Ops updated stage to Sanctioned"
+              ]
+            },
+            {
+              id: "LD-304",
+              date: TODAY_DATE,
+              customerName: "Neha Joshi",
+              phone: "9422198765",
+              product: "Personal Loan (PL)",
+              department: "Unsecured (BL/PL)",
+              amount: "₹4,00,000",
+              telecaller: "Saudagar",
+              nextFollowup: "04/12/2026",
+              salesStatus: "Meeting Scheduled",
+              docsHandedOver: false,
+              docs: ["KYC", "Income Docs"],
+              salesRemarks: "Salaried case; 3 months salary slips & PAN/Aadhaar received.",
+              lender: "Piramal Finance",
+              opsStage: "Docs Received",
+              lanNumber: "",
+              opsRemarks: "Unsecured BL/PL desk reviewing income & CIBIL profile.",
+              timeline: [
+                "11:45 AM • Telecaller (Saudagar) routed Personal Loan to Sales & Unsecured (BL/PL) Ops",
+                "04:05 PM • Sales updated KYC & Income Docs checklist"
+              ]
+            },
+            {
+              id: "LD-305",
+              date: TODAY_DATE,
+              customerName: "Rajeshwari Traders",
+              phone: "9822567810",
+              product: "Business Loan (BL)",
+              department: "Unsecured (BL/PL)",
+              amount: "₹12,00,000",
+              telecaller: "Poonam Wankhade",
+              nextFollowup: "04/12/2026",
+              salesStatus: "Meeting Done",
+              docsHandedOver: true,
+              docs: ["KYC", "Bank Statement", "Income Docs"],
+              salesRemarks: "Business visit done; current account statement & GST shared.",
+              lender: "Axis Bank",
+              opsStage: "Query / Hold",
+              lanNumber: "AXIS-BL-99201",
+              opsRemarks: "Ops Query: Latest GSTR-3B filing copy needed from Sales.",
+              timeline: [
+                "11:20 AM • Telecaller (Poonam Wankhade) routed Business Loan to Sales & Unsecured (BL/PL) Ops",
+                "03:40 PM • Unsecured Ops raised GSTR-3B query (synced to Sales)"
+              ]
+            }
+          ]
+        };
+      }
+
+      /* =====================================================================
+         STATE PERSISTENCE & RESET
+         ===================================================================== */
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.leads) && Array.isArray(parsed.eveningReports)) {
+              return Object.assign(getSeedState(), parsed);
+            }
+          }
+        } catch (err) {
+          console.warn("Unable to read saved tracker state:", err);
+        }
+        return getSeedState();
+      }
+
+      let state = loadState();
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.warn("Unable to persist tracker state:", err);
+        }
+      }
+
+      function resetAllData() {
+        state = getSeedState();
+        saveState();
+        showToast("Dec 3, 2026 sample pipeline reset complete.", "success");
+        render();
+      }
+
+      /* =====================================================================
+         TOAST & FORMATTING HELPERS
+         ===================================================================== */
+      let toastTimer = null;
+
+      function showToast(message, variant) {
+        const toastEl = document.getElementById("toast");
+        const textEl = document.getElementById("toast-text");
+        if (!toastEl || !textEl) return;
+
+        textEl.textContent = message;
+        toastEl.classList.remove("hidden", "toast-success", "toast-error", "toast-warning", "toast-info");
+        toastEl.classList.add("toast-" + (variant || "info"));
+
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          hideToast();
+        }, 3800);
+      }
+
+      function hideToast() {
+        const toastEl = document.getElementById("toast");
+        if (toastEl) toastEl.classList.add("hidden");
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function getDeptBadgeHtml(dept) {
+        if (dept === "Secured (HL/LAP)") {
+          return '<span class="badge badge-indigo">Secured HL/LAP</span>';
+        }
+        if (dept === "Unsecured (BL/PL)") {
+          return '<span class="badge badge-purple">Unsecured BL/PL</span>';
+        }
+        return '<span class="badge badge-navy">Car Loan</span>';
+      }
+
+      function getStageBadgeHtml(stage) {
+        if (stage === "Disbursed" || stage === "Sanctioned") {
+          return '<span class="badge badge-emerald">' + escapeHtml(stage) + '</span>';
+        }
+        if (stage === "Query / Hold" || stage === "Rejected") {
+          return '<span class="badge badge-rose">' + escapeHtml(stage) + '</span>';
+        }
+        if (stage === "Logged In" || stage === "PD / Valuation") {
+          return '<span class="badge badge-navy">' + escapeHtml(stage) + '</span>';
+        }
+        return '<span class="badge badge-amber">' + escapeHtml(stage) + '</span>';
+      }
+
+      function nowTimeLabel() {
+        const d = new Date();
+        let hrs = d.getHours();
+        const mins = String(d.getMinutes()).padStart(2, "0");
+        const ampm = hrs >= 12 ? "PM" : "AM";
+        hrs = hrs % 12 || 12;
+        return String(hrs).padStart(2, "0") + ":" + mins + " " + ampm;
+      }
+
+      /* =====================================================================
+         ROLE 1: TELECALLER (MORNING COMMITMENT + EVENING REPORT & AUTO-ROUTE)
+         ===================================================================== */
+      function renderTelecallerView() {
+        const caller = state.selectedCaller;
+        const morningRec = state.morningCommitments.find(
+          function (m) { return m.date === TODAY_DATE && m.caller === caller; }
+        );
+        const eveningRec = state.eveningReports.find(
+          function (e) { return e.date === TODAY_DATE && e.caller === caller; }
+        );
+
+        const callerOptionsHtml = CALLERS.map(function (name) {
+          const sel = name === caller ? "selected" : "";
+          return '<option value="' + escapeHtml(name) + '" ' + sel + '>' + escapeHtml(name) + '</option>';
+        }).join("");
+
+        const amBadge = morningRec
+          ? '<span class="badge badge-emerald">AM: Submitted ✓</span>'
+          : '<span class="badge badge-amber">AM: Pending</span>';
+        const pmBadge = eveningRec
+          ? '<span class="badge badge-emerald">PM: Submitted ✓</span>'
+          : '<span class="badge badge-neutral">PM: Due 7 PM</span>';
+
+        const subTabHtml =
+          '<div class="sub-tabs sub-tabs-2">' +
+            '<button type="button" class="sub-tab ' + (state.telecallerSubTab === "morning" ? "active" : "") + '" onclick="window.setTelecallerSubTab(\'morning\')">Morning (10:30 AM)</button>' +
+            '<button type="button" class="sub-tab ' + (state.telecallerSubTab === "evening" ? "active" : "") + '" onclick="window.setTelecallerSubTab(\'evening\')">Evening &amp; Lead Route</button>' +
+          '</div>';
+
+        const topCard =
+          '<section class="card stack-sm">' +
+            '<div class="row-between">' +
+              '<div class="field-group" style="flex: 1; max-width: 215px;">' +
+                '<label class="field-label" for="caller-select">Select Telecaller</label>' +
+                '<select id="caller-select" class="select" onchange="window.selectCaller(this.value)">' + callerOptionsHtml + '</select>' +
+              '</div>' +
+              '<div class="stack-sm" style="gap: 4px; align-items: flex-end;">' +
+                amBadge +
+                pmBadge +
+              '</div>' +
+            '</div>' +
+            subTabHtml +
+          '</section>';
+
+        const formCard = state.telecallerSubTab === "morning"
+          ? renderMorningCommitmentForm(morningRec)
+          : renderEveningReportForm(eveningRec);
+
+        return topCard + formCard;
+      }
+
+      function renderMorningCommitmentForm(existing) {
+        const productOpts = LOAN_PRODUCTS.map(function (p) {
+          const sel = existing && existing.product === p ? "selected" : "";
+          return '<option value="' + escapeHtml(p) + '" ' + sel + '>' + escapeHtml(p) + '</option>';
+        }).join("");
+
+        return (
+          '<form class="card stack-md" onsubmit="window.submitMorningCommitment(event)">' +
+            '<div class="row-between">' +
+              '<div>' +
+                '<h2 class="card-title">Morning Commitment (' + TODAY_DATE + ')</h2>' +
+                '<p class="card-subtitle">Specific daily targets — generic lines are blocked</p>' +
+              '</div>' +
+              '<span class="badge badge-navy">10:30 AM</span>' +
+            '</div>' +
+
+            '<div class="grid-2">' +
+              '<div class="field-group">' +
+                '<label class="field-label" for="mc-followups">Follow-ups Committed</label>' +
+                '<input id="mc-followups" type="number" min="0" class="input" value="' + (existing ? existing.followups : 1) + '" />' +
+              '</div>' +
+              '<div class="field-group">' +
+                '<label class="field-label" for="mc-files">Files to Login / Process</label>' +
+                '<input id="mc-files" type="number" min="0" class="input" value="' + (existing ? existing.filesToProcess : 1) + '" />' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="field-group">' +
+              '<label class="field-label" for="mc-product">Primary Loan Product</label>' +
+              '<select id="mc-product" class="select">' + productOpts + '</select>' +
+            '</div>' +
+
+            '<div class="grid-3">' +
+              '<div class="field-group">' +
+                '<label class="field-label" for="mc-meetings">Meetings</label>' +
+                '<input id="mc-meetings" type="number" min="0" class="input" value="' + (existing ? existing.meetingsCount : 0) + '" />' +
+              '</div>' +
+              '<div class="field-group" style="grid-column: span 2;">' +
+                '<label class="field-label" for="mc-meeting-details">Customer &amp; Meeting Time</label>' +
+                '<input id="mc-meeting-details" type="text" class="input" placeholder="e.g. Aniket Rao - 3:30 PM" value="' + (existing && existing.meetingDetails !== "-" ? escapeHtml(existing.meetingDetails) : "") + '" />' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="field-group">' +
+              '<label class="field-label" for="mc-goal">Specific Action Goal for Today *</label>' +
+              '<textarea id="mc-goal" class="textarea" placeholder="e.g. 105 outbound calls + collect KYC & bank statement for 1 Car Loan">' + (existing ? escapeHtml(existing.goal) : "") + '</textarea>' +
+            '</div>' +
+
+            '<button type="submit" class="btn btn-primary btn-block">Save Morning Commitment</button>' +
+          '</form>'
+        );
+      }
+
+      function renderEveningReportForm(existing) {
+        const defaultProduct = "Car Loan";
+        const defaultDept = resolveOperationsDepartment(defaultProduct);
+
+        const productOptions = LOAN_PRODUCTS.map(function (p) {
+          const sel = p === defaultProduct ? "selected" : "";
+          return '<option value="' + escapeHtml(p) + '" ' + sel + '>' + escapeHtml(p) + '</option>';
+        }).join("");
+
+        return (
+          '<form class="card stack-md" onsubmit="window.submitEveningReport(event)">' +
+            '<div class="row-between">' +
+              '<div>' +
+                '<h2 class="card-title">Evening Call Report (' + TODAY_DATE + ')</h2>' +
+                '<p class="card-subtitle">Call math validated • Interested leads auto-route</p>' +
+              '</div>' +
+              '<span class="badge badge-emerald">Auto-Route</span>' +
+            '</div>' +
+
+            '<div class="grid-2">' +
+              '<div class="field-group">' +
+                '<label class="field-label" for="er-total">Total Calls</label>' +
+                '<input id="er-total" type="number" min="0" class="input" value="' + (existing ? existing.totalCalls : 105) + '" />' +
+              '</div>' +
+              '<div class="field-group">' +
+                '<label class="field-label" for="er-off">Off Calls</label>' +
+                '<input id="er-off" type="number" min="0" class="input" value="' + (existing ? existing.offCalls : 12) + '" />' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="grid-3">' +
+              '<div class="field-group">' +
+                '<label class="field-label" for="er-noresp">No Response</label>' +
+                '<input id="er-noresp" type="number" min="0" class="input" value="' + (existing ? existing.noResponse : 22) + '" />' +
+              '</div>' +
+              '<div class="field-group">' +
+                '<label class="field-label" for="er-notint">Not Interested</label>' +
+                '<input id="er-notint" type="number" min="0" class="input" value="' + (existing ? existing.notInterested : 70) + '" />' +
+              '</div>' +
+              '<div class="field-group">' +
+                '<label class="field-label" for="er-interested" style="color: #065f46;">Interested *</label>' +
+                '<input id="er-interested" type="number" min="0" class="input input-highlight" oninput="window.toggleInterestedSection()" value="' + (existing ? existing.interested : 1) + '" />' +
+              '</div>' +
+            '</div>' +
+
+            '<div id="interested-section" class="routing-box">' +
+              '<div class="row-between">' +
+                '<span style="font-size: 12px; font-weight: 800; color: #065f46;">Interested Lead — Direct Routing</span>' +
+                '<span id="route-target-pill" class="badge badge-navy">Sales + ' + escapeHtml(defaultDept) + '</span>' +
+              '</div>' +
+              '<p style="font-size: 11px; color: #047857;">Submit karte hi lead Sales Team aur Department Operations Desk dono par live aa jayegi.</p>' +
+
+              '<div class="grid-2">' +
+                '<div class="field-group">' +
+                  '<label class="field-label" for="lead-customer">Customer Name *</label>' +
+                  '<input id="lead-customer" type="text" class="input" placeholder="Customer full name" value="Vikram Shinde" />' +
+                '</div>' +
+                '<div class="field-group">' +
+                  '<label class="field-label" for="lead-phone">10-Digit Mobile *</label>' +
+                  '<input id="lead-phone" type="tel" maxlength="10" class="input" placeholder="98XXXXXXXX" value="9890123456" />' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="grid-2">' +
+                '<div class="field-group">' +
+                  '<label class="field-label" for="lead-product">Loan Product</label>' +
+                  '<select id="lead-product" class="select" onchange="window.updateRoutingPill()">' + productOptions + '</select>' +
+                '</div>' +
+                '<div class="field-group">' +
+                  '<label class="field-label" for="lead-amount">Expected Amount</label>' +
+                  '<input id="lead-amount" type="text" class="input" placeholder="e.g. ₹8,50,000" value="₹8,50,000" />' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="field-group">' +
+                '<label class="field-label" for="lead-followup">Next Follow-up Date</label>' +
+                '<input id="lead-followup" type="text" class="input" value="04/12/2026" />' +
+              '</div>' +
+            '</div>' +
+
+            '<button type="submit" class="btn btn-success btn-block">Submit Report &amp; Route Lead</button>' +
+          '</form>'
+        );
+      }
+
+      function setTelecallerSubTab(tabName) {
+        state.telecallerSubTab = tabName;
+        saveState();
+        render();
+      }
+
+      function selectCaller(callerName) {
+        state.selectedCaller = callerName;
+        saveState();
+        render();
+      }
+
+      function toggleInterestedSection() {
+        const countEl = document.getElementById("er-interested");
+        const boxEl = document.getElementById("interested-section");
+        if (!countEl || !boxEl) return;
+        const count = parseInt(countEl.value, 10) || 0;
+        boxEl.style.display = count > 0 ? "flex" : "none";
+      }
+
+      function updateRoutingPill() {
+        const prodEl = document.getElementById("lead-product");
+        const pillEl = document.getElementById("route-target-pill");
+        if (!prodEl || !pillEl) return;
+        const dept = resolveOperationsDepartment(prodEl.value);
+        pillEl.textContent = "Sales + " + dept;
+      }
+
+      function submitMorningCommitment(e) {
+        e.preventDefault();
+        const followups = parseInt(document.getElementById("mc-followups").value, 10) || 0;
+        const filesToProcess = parseInt(document.getElementById("mc-files").value, 10) || 0;
+        const product = document.getElementById("mc-product").value;
+        const meetingsCount = parseInt(document.getElementById("mc-meetings").value, 10) || 0;
+        const meetingDetails = document.getElementById("mc-meeting-details").value.trim() || "-";
+        const goal = document.getElementById("mc-goal").value.trim();
+
+        const normalized = goal.toLowerCase().replace(/\s+/g, " ");
+        if (goal.length < 12 || BLOCKED_GENERIC_GOALS.indexOf(normalized) !== -1) {
+          showToast("Generic goal blocked! Aaj ka specific action & target likhein.", "error");
+          return;
+        }
+
+        const record = {
+          id: "mc-" + Date.now(),
+          date: TODAY_DATE,
+          caller: state.selectedCaller,
+          followups: followups,
+          product: product,
+          filesToProcess: filesToProcess,
+          meetingsCount: meetingsCount,
+          meetingDetails: meetingDetails,
+          goal: goal,
+          submittedAt: nowTimeLabel()
+        };
+
+        const idx = state.morningCommitments.findIndex(
+          function (m) { return m.date === TODAY_DATE && m.caller === state.selectedCaller; }
+        );
+        if (idx >= 0) state.morningCommitments[idx] = record;
+        else state.morningCommitments.push(record);
+
+        saveState();
+        syncPayloadToSheet({ eventType: "MORNING_COMMITMENT", data: record });
+        showToast("Morning Commitment saved for " + state.selectedCaller + ".", "success");
+        render();
+      }
+
+      function submitEveningReport(e) {
+        e.preventDefault();
+        const totalCalls = parseInt(document.getElementById("er-total").value, 10) || 0;
+        const offCalls = parseInt(document.getElementById("er-off").value, 10) || 0;
+        const noResponse = parseInt(document.getElementById("er-noresp").value, 10) || 0;
+        const notInterested = parseInt(document.getElementById("er-notint").value, 10) || 0;
+        const interested = parseInt(document.getElementById("er-interested").value, 10) || 0;
+
+        const sum = offCalls + noResponse + notInterested + interested;
+        if (sum !== totalCalls) {
+          showToast(
+            "Call count mismatch: " + offCalls + "+" + noResponse + "+" + notInterested + "+" + interested + " = " + sum + " (must equal Total Calls: " + totalCalls + ").",
+            "error"
+          );
+          return;
+        }
+
+        let createdLead = null;
+        if (interested > 0) {
+          const customerName = document.getElementById("lead-customer").value.trim();
+          const phone = document.getElementById("lead-phone").value.trim();
+          const product = document.getElementById("lead-product").value;
+          const amount = document.getElementById("lead-amount").value.trim() || "₹5,00,000";
+          const nextFollowup = document.getElementById("lead-followup").value.trim() || "04/12/2026";
+          const dept = resolveOperationsDepartment(product);
+
+          if (!customerName || !/^\d{10}$/.test(phone)) {
+            showToast("Interested lead ke liye Customer Name aur 10-digit Mobile zaroori hai.", "error");
+            return;
+          }
+
+          const defaultBank = dept === "Secured (HL/LAP)"
+            ? "Canara Bank"
+            : dept === "Unsecured (BL/PL)"
+            ? "Piramal Finance"
+            : "HDFC Bank";
+
+          createdLead = {
+            id: "LD-" + (301 + state.leads.length),
+            date: TODAY_DATE,
+            customerName: customerName,
+            phone: phone,
+            product: product,
+            department: dept,
+            amount: amount,
+            telecaller: state.selectedCaller,
+            nextFollowup: nextFollowup,
+            salesStatus: "Meeting Scheduled",
+            docsHandedOver: false,
+            docs: ["KYC"],
+            salesRemarks: "New telecalling lead routed to Sales & " + dept + " desk.",
+            lender: defaultBank,
+            opsStage: "Docs Received",
+            lanNumber: "",
+            opsRemarks: "Auto-routed to " + dept + " desk; awaiting Sales docs.",
+            timeline: [
+              nowTimeLabel() + " • " + state.selectedCaller + " routed " + product + " to Sales & " + dept + " Ops"
+            ]
+          };
+
+          state.leads.unshift(createdLead);
+          state.opsDeptTab = dept;
+        }
+
+        const eveningRecord = {
+          id: "er-" + Date.now(),
+          date: TODAY_DATE,
+          caller: state.selectedCaller,
+          totalCalls: totalCalls,
+          offCalls: offCalls,
+          noResponse: noResponse,
+          notInterested: notInterested,
+          interested: interested,
+          submittedAt: nowTimeLabel()
+        };
+
+        const idx = state.eveningReports.findIndex(
+          function (r) { return r.date === TODAY_DATE && r.caller === state.selectedCaller; }
+        );
+        if (idx >= 0) state.eveningReports[idx] = eveningRecord;
+        else state.eveningReports.push(eveningRecord);
+
+        saveState();
+        syncPayloadToSheet({
+          eventType: "EVENING_REPORT",
+          report: eveningRecord,
+          routedLead: createdLead
+        });
+
+        if (createdLead) {
+          showToast(
+            "Lead routed to Sales + " + createdLead.department + " Operations!",
+            "success"
+          );
+        } else {
+          showToast("Evening call report saved for " + state.selectedCaller + ".", "success");
+        }
+        render();
+      }
+
+      /* =====================================================================
+         ROLE 2: SALES TEAM (MEETING STATUS, DOC CHECKLIST, REMARKS, HANDOVER)
+         ===================================================================== */
+      function renderSalesView() {
+        const filters = ["ALL", "Secured (HL/LAP)", "Unsecured (BL/PL)", "Car Loan"];
+        const visibleLeads = state.salesDeptFilter === "ALL"
+          ? state.leads
+          : state.leads.filter(function (l) { return l.department === state.salesDeptFilter; });
+
+        const pillsHtml = filters.map(function (f) {
+          const activeClass = state.salesDeptFilter === f ? "active" : "";
+          const label = f === "ALL" ? "All Leads (" + state.leads.length + ")" : f;
+          return '<button type="button" class="filter-pill ' + activeClass + '" onclick="window.setSalesDeptFilter(\'' + escapeHtml(f) + '\')">' + escapeHtml(label) + '</button>';
+        }).join("");
+
+        const headerCard =
+          '<section class="card stack-sm">' +
+            '<div class="row-between">' +
+              '<div>' +
+                '<h2 class="card-title">Sales Team — Lead &amp; Doc Queue</h2>' +
+                '<p class="card-subtitle">Meeting status, docs &amp; remarks sync live with Operations</p>' +
+              '</div>' +
+              '<span class="badge badge-navy">' + visibleLeads.length + ' Active</span>' +
+            '</div>' +
+            '<div class="pill-row">' + pillsHtml + '</div>' +
+          '</section>';
+
+        if (visibleLeads.length === 0) {
+          return headerCard + '<section class="card"><p class="card-subtitle">No leads under this filter.</p></section>';
+        }
+
+        const cardsHtml = visibleLeads.map(function (lead) {
+          const statusOpts = SALES_STATUSES.map(function (st) {
+            const sel = lead.salesStatus === st ? "selected" : "";
+            return '<option value="' + escapeHtml(st) + '" ' + sel + '>' + escapeHtml(st) + '</option>';
+          }).join("");
+
+          const docsHtml = DOC_CHECKLIST.map(function (doc) {
+            const hasDoc = lead.docs.indexOf(doc) !== -1;
+            return (
+              '<button type="button" class="doc-chip ' + (hasDoc ? "checked" : "") + '" onclick="window.toggleLeadDoc(\'' + escapeHtml(lead.id) + '\', \'' + escapeHtml(doc) + '\')">' +
+                (hasDoc ? "✓ " : "+ ") + escapeHtml(doc) +
+              '</button>'
+            );
+          }).join("");
+
+          const handoverBlock = lead.docsHandedOver
+            ? '<div class="badge badge-emerald" style="width: 100%; justify-content: center; padding: 9px; border-radius: 12px;">✓ Docs Handed Over to ' + escapeHtml(lead.department) + ' Ops</div>'
+            : '<button type="button" class="btn btn-primary btn-block" onclick="window.handoverDocsToOps(\'' + escapeHtml(lead.id) + '\')">Mark "Docs Handed Over to Ops" →</button>';
+
+          return (
+            '<article class="card stack-md">' +
+              '<div class="row-between" style="align-items: flex-start;">' +
+                '<div class="stack-sm" style="gap: 2px;">' +
+                  '<div class="row-start">' +
+                    '<span style="font-size: 11px; font-weight: 800; color: var(--text-muted);">' + escapeHtml(lead.id) + '</span>' +
+                    getDeptBadgeHtml(lead.department) +
+                  '</div>' +
+                  '<h3 class="card-title" style="font-size: 15px; margin-top: 2px;">' + escapeHtml(lead.customerName) + '</h3>' +
+                  '<p style="font-size: 12px; color: var(--text-secondary);">' + escapeHtml(lead.product) + ' • <strong style="color: var(--brand-navy);">' + escapeHtml(lead.amount) + '</strong></p>' +
+                  '<p style="font-size: 11px; color: var(--text-muted);">Mob: ' + escapeHtml(lead.phone) + ' • Caller: <strong>' + escapeHtml(lead.telecaller) + '</strong> • F/U: ' + escapeHtml(lead.nextFollowup) + '</p>' +
+                '</div>' +
+                '<div class="stack-sm" style="gap: 4px; align-items: flex-end;">' +
+                  getStageBadgeHtml(lead.opsStage) +
+                  '<span class="badge ' + (lead.docsHandedOver ? "badge-emerald" : "badge-amber") + '">' +
+                    (lead.docsHandedOver ? "Handed Over" : escapeHtml(lead.salesStatus)) +
+                  '</span>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="sync-box-ops">' +
+                '<strong>Live Ops Feedback (' + escapeHtml(lead.lender) + '):</strong> ' +
+                escapeHtml(lead.opsRemarks || "Awaiting initial login update.") +
+                (lead.lanNumber ? ' <span style="font-weight: 700;">[LAN: ' + escapeHtml(lead.lanNumber) + ']</span>' : '') +
+              '</div>' +
+
+              '<div class="row-between">' +
+                '<label class="field-label" for="sales-status-' + escapeHtml(lead.id) + '">Meeting / Visit Status</label>' +
+                '<select id="sales-status-' + escapeHtml(lead.id) + '" class="select" style="width: 56%;" onchange="window.updateSalesStatus(\'' + escapeHtml(lead.id) + '\', this.value)">' +
+                  statusOpts +
+                '</select>' +
+              '</div>' +
+
+              '<div class="field-group">' +
+                '<span class="field-label">Document Checklist</span>' +
+                '<div class="row-start">' + docsHtml + '</div>' +
+              '</div>' +
+
+              '<div class="field-group">' +
+                '<label class="field-label" for="sales-remark-' + escapeHtml(lead.id) + '">Sales Field Remarks (Synced with Ops)</label>' +
+                '<div style="display: flex; gap: 6px;">' +
+                  '<input id="sales-remark-' + escapeHtml(lead.id) + '" type="text" class="input" value="' + escapeHtml(lead.salesRemarks || "") + '" placeholder="Visit notes / pending documents" />' +
+                  '<button type="button" class="btn btn-secondary btn-sm" onclick="window.saveSalesRemark(\'' + escapeHtml(lead.id) + '\')">Save</button>' +
+                '</div>' +
+              '</div>' +
+
+              handoverBlock +
+            '</article>'
+          );
+        }).join("");
+
+        return headerCard + cardsHtml;
+      }
+
+      function setSalesDeptFilter(filterName) {
+        state.salesDeptFilter = filterName;
+        saveState();
+        render();
+      }
+
+      function updateSalesStatus(leadId, statusValue) {
+        const lead = state.leads.find(function (l) { return l.id === leadId; });
+        if (!lead) return;
+        lead.salesStatus = statusValue;
+        lead.timeline.push(nowTimeLabel() + ' • Sales updated status to "' + statusValue + '"');
+        saveState();
+        syncPayloadToSheet({ eventType: "SALES_UPDATE", lead: lead });
+        showToast(lead.customerName + ": Sales status updated to " + statusValue + ".", "success");
+        render();
+      }
+
+      function toggleLeadDoc(leadId, docName) {
+        const lead = state.leads.find(function (l) { return l.id === leadId; });
+        if (!lead) return;
+        const idx = lead.docs.indexOf(docName);
+        if (idx >= 0) {
+          lead.docs.splice(idx, 1);
+        } else {
+          lead.docs.push(docName);
+        }
+        lead.timeline.push(nowTimeLabel() + ' • Sales checklist updated (' + docName + ')');
+        saveState();
+        render();
+      }
+
+      function saveSalesRemark(leadId) {
+        const lead = state.leads.find(function (l) { return l.id === leadId; });
+        const input = document.getElementById("sales-remark-" + leadId);
+        if (!lead || !input) return;
+        lead.salesRemarks = input.value.trim();
+        lead.timeline.push(nowTimeLabel() + ' • Sales remark: "' + lead.salesRemarks + '"');
+        saveState();
+        syncPayloadToSheet({ eventType: "SALES_REMARK", lead: lead });
+        showToast("Sales remark synced to " + lead.department + " Operations.", "success");
+        render();
+      }
+
+      function handoverDocsToOps(leadId) {
+        const lead = state.leads.find(function (l) { return l.id === leadId; });
+        if (!lead) return;
+        if (lead.docs.length < 2) {
+          showToast("Select at least 2 documents before handing over to Operations.", "warning");
+          return;
+        }
+        lead.salesStatus = "Meeting Done";
+        lead.docsHandedOver = true;
+        lead.timeline.push(nowTimeLabel() + " • Sales handed over " + lead.docs.join(", ") + " to " + lead.department + " Ops");
+        saveState();
+        syncPayloadToSheet({ eventType: "DOCS_HANDOVER", lead: lead });
+        showToast(lead.customerName + " docs handed over to " + lead.department + " desk.", "success");
+        render();
+      }
+
+      /* =====================================================================
+         ROLE 3: OPERATIONS TEAM (3 DEPARTMENT SUB-TABS + STAGE & LENDER SYNC)
+         ===================================================================== */
+      function renderOperationsView() {
+        const deptTabsHtml = OPS_DEPARTMENTS.map(function (d) {
+          const count = state.leads.filter(function (l) { return l.department === d.id; }).length;
+          const activeClass = state.opsDeptTab === d.id ? "active" : "";
+          return '<button type="button" class="sub-tab ' + activeClass + '" onclick="window.setOpsDeptTab(\'' + escapeHtml(d.id) + '\')">' + escapeHtml(d.short) + ' (' + count + ')</button>';
+        }).join("");
+
+        const deptLeads = state.leads.filter(function (l) { return l.department === state.opsDeptTab; });
+
+        const headerCard =
+          '<section class="card stack-sm">' +
+            '<div class="row-between">' +
+              '<div>' +
+                '<h2 class="card-title">Operations — Department Desks</h2>' +
+                '<p class="card-subtitle">Auto-routed leads + live Sales team document status</p>' +
+              '</div>' +
+              '<span class="badge badge-emerald">' + deptLeads.length + ' Files</span>' +
+            '</div>' +
+            '<div class="sub-tabs sub-tabs-3">' + deptTabsHtml + '</div>' +
+          '</section>';
+
+        if (deptLeads.length === 0) {
+          return headerCard + '<section class="card"><p class="card-subtitle">No files currently routed to ' + escapeHtml(state.opsDeptTab) + '.</p></section>';
+        }
+
+        const filesHtml = deptLeads.map(function (file) {
+          const lenderOpts = LENDERS.map(function (bank) {
+            const sel = file.lender === bank ? "selected" : "";
+            return '<option value="' + escapeHtml(bank) + '" ' + sel + '>' + escapeHtml(bank) + '</option>';
+          }).join("");
+
+          const stageOpts = OPS_STAGES.map(function (st) {
+            const sel = file.opsStage === st ? "selected" : "";
+            return '<option value="' + escapeHtml(st) + '" ' + sel + '>' + escapeHtml(st) + '</option>';
+          }).join("");
+
+          return (
+            '<article class="card stack-md">' +
+              '<div class="row-between" style="align-items: flex-start;">' +
+                '<div class="stack-sm" style="gap: 2px;">' +
+                  '<div class="row-start">' +
+                    '<span style="font-size: 11px; font-weight: 800; color: var(--brand-navy);">' + escapeHtml(file.id) + '</span>' +
+                    getDeptBadgeHtml(file.department) +
+                  '</div>' +
+                  '<h3 class="card-title" style="font-size: 15px; margin-top: 2px;">' + escapeHtml(file.customerName) + '</h3>' +
+                  '<p style="font-size: 12px; color: var(--text-secondary);">' + escapeHtml(file.product) + ' • <strong>' + escapeHtml(file.amount) + '</strong></p>' +
+                  '<p style="font-size: 11px; color: var(--text-muted);">Mob: ' + escapeHtml(file.phone) + ' • Telecaller: <strong>' + escapeHtml(file.telecaller) + '</strong></p>' +
+                '</div>' +
+                getStageBadgeHtml(file.opsStage) +
+              '</div>' +
+
+              '<div class="sync-box-sales">' +
+                '<div class="row-between" style="margin-bottom: 3px;">' +
+                  '<strong>Sales: ' + escapeHtml(file.salesStatus) + '</strong>' +
+                  '<span style="font-weight: 800; color: ' + (file.docsHandedOver ? "#065f46" : "#92400e") + ';">' +
+                    (file.docsHandedOver ? "Docs Handed Over ✓" : "Docs Pending / In Progress") +
+                  '</span>' +
+                '</div>' +
+                '<div><strong>Docs:</strong> ' + escapeHtml(file.docs.length ? file.docs.join(", ") : "None") + '</div>' +
+                (file.salesRemarks ? '<div style="margin-top: 3px; font-style: italic;">"' + escapeHtml(file.salesRemarks) + '"</div>' : '') +
+              '</div>' +
+
+              '<div class="grid-2">' +
+                '<div class="field-group">' +
+                  '<label class="field-label" for="ops-lender-' + escapeHtml(file.id) + '">Bank / Lender</label>' +
+                  '<select id="ops-lender-' + escapeHtml(file.id) + '" class="select" onchange="window.updateOpsField(\'' + escapeHtml(file.id) + '\', \'lender\', this.value)">' +
+                    lenderOpts +
+                  '</select>' +
+                '</div>' +
+                '<div class="field-group">' +
+                  '<label class="field-label" for="ops-stage-' + escapeHtml(file.id) + '">File Stage</label>' +
+                  '<select id="ops-stage-' + escapeHtml(file.id) + '" class="select" onchange="window.updateOpsField(\'' + escapeHtml(file.id) + '\', \'opsStage\', this.value)">' +
+                    stageOpts +
+                  '</select>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="grid-3">' +
+                '<div class="field-group">' +
+                  '<label class="field-label" for="ops-lan-' + escapeHtml(file.id) + '">LAN / App No.</label>' +
+                  '<input id="ops-lan-' + escapeHtml(file.id) + '" type="text" class="input" value="' + escapeHtml(file.lanNumber || "") + '" placeholder="LAN-001" />' +
+                '</div>' +
+                '<div class="field-group" style="grid-column: span 2;">' +
+                  '<label class="field-label" for="ops-remark-' + escapeHtml(file.id) + '">Ops Query / Stage Note (Synced to Sales)</label>' +
+                  '<div style="display: flex; gap: 6px;">' +
+                    '<input id="ops-remark-' + escapeHtml(file.id) + '" type="text" class="input" value="' + escapeHtml(file.opsRemarks || "") + '" placeholder="Login / query / sanction note" />' +
+                    '<button type="button" class="btn btn-primary btn-sm" onclick="window.saveOpsDetails(\'' + escapeHtml(file.id) + '\')">Save</button>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join("");
+
+        return headerCard + filesHtml;
+      }
+
+      function setOpsDeptTab(deptId) {
+        state.opsDeptTab = deptId;
+        saveState();
+        render();
+      }
+
+      function updateOpsField(leadId, fieldName, value) {
+        const lead = state.leads.find(function (l) { return l.id === leadId; });
+        if (!lead) return;
+        lead[fieldName] = value;
+        const label = fieldName === "lender" ? "Lender" : "Stage";
+        lead.timeline.push(nowTimeLabel() + " • " + lead.department + " Ops updated " + label + " to " + value);
+        saveState();
+        syncPayloadToSheet({ eventType: "OPS_UPDATE", lead: lead });
+        showToast(lead.customerName + ": " + label + " set to " + value + ".", "success");
+        render();
+      }
+
+      function saveOpsDetails(leadId) {
+        const lead = state.leads.find(function (l) { return l.id === leadId; });
+        const lanInput = document.getElementById("ops-lan-" + leadId);
+        const remInput = document.getElementById("ops-remark-" + leadId);
+        if (!lead || !remInput) return;
+        if (lanInput) lead.lanNumber = lanInput.value.trim();
+        lead.opsRemarks = remInput.value.trim();
+        lead.timeline.push(nowTimeLabel() + ' • ' + lead.department + ' Ops note: "' + lead.opsRemarks + '"');
+        saveState();
+        syncPayloadToSheet({ eventType: "OPS_REMARK", lead: lead });
+        showToast("Operations LAN & note synced to Sales & Admin.", "success");
+        render();
+      }
+
+      /* =====================================================================
+         ROLE 4: ADMIN / MD DASHBOARD (KPIs, COMPLIANCE, TIMELINE, CSV, SHEET)
+         ===================================================================== */
+      function renderAdminView() {
+        const totalCalls = state.eveningReports.reduce(function (sum, r) { return sum + (r.totalCalls || 0); }, 0);
+        const totalInterested = state.eveningReports.reduce(function (sum, r) { return sum + (r.interested || 0); }, 0);
+        const securedCount = state.leads.filter(function (l) { return l.department === "Secured (HL/LAP)"; }).length;
+        const unsecuredCount = state.leads.filter(function (l) { return l.department === "Unsecured (BL/PL)"; }).length;
+        const carCount = state.leads.filter(function (l) { return l.department === "Car Loan"; }).length;
+        const sanctionedCount = state.leads.filter(function (l) {
+          return l.opsStage === "Sanctioned" || l.opsStage === "Disbursed";
+        }).length;
+
+        const complianceRows = CALLERS.map(function (caller) {
+          const hasAm = state.morningCommitments.some(function (m) { return m.date === TODAY_DATE && m.caller === caller; });
+          const hasPm = state.eveningReports.some(function (e) { return e.date === TODAY_DATE && e.caller === caller; });
+          return (
+            '<div class="list-row">' +
+              '<strong style="font-size: 12px;">' + escapeHtml(caller) + '</strong>' +
+              '<div class="row-start">' +
+                '<span class="badge ' + (hasAm ? "badge-emerald" : "badge-amber") + '">AM: ' + (hasAm ? "✓" : "Pending") + '</span>' +
+                '<span class="badge ' + (hasPm ? "badge-emerald" : "badge-neutral") + '">PM: ' + (hasPm ? "✓" : "Due 7 PM") + '</span>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+
+        const timelineCards = state.leads.map(function (l) {
+          const eventsHtml = (l.timeline || []).slice(-3).map(function (ev) {
+            return '<div class="timeline-item">' + escapeHtml(ev) + '</div>';
+          }).join("");
+
+          return (
+            '<div style="background: var(--bg-subtle); border: 1px solid var(--border-light); border-radius: 12px; padding: 10px;" class="stack-sm">' +
+              '<div class="row-between">' +
+                '<div>' +
+                  '<strong style="font-size: 12.5px;">' + escapeHtml(l.customerName) + '</strong>' +
+                  '<span style="font-size: 11px; color: var(--text-muted);"> • ' + escapeHtml(l.amount) + '</span>' +
+                '</div>' +
+                getDeptBadgeHtml(l.department) +
+              '</div>' +
+              '<div class="row-between" style="font-size: 11px; color: var(--text-secondary);">' +
+                '<span>Sales: <strong>' + escapeHtml(l.salesStatus) + '</strong></span>' +
+                '<span>' + escapeHtml(l.lender) + ': <strong>' + escapeHtml(l.opsStage) + '</strong></span>' +
+              '</div>' +
+              '<div>' + eventsHtml + '</div>' +
+            '</div>'
+          );
+        }).join("");
+
+        return (
+          '<section class="card stack-md">' +
+            '<div class="row-between">' +
+              '<div>' +
+                '<h2 class="card-title">MD / Admin Live Overview</h2>' +
+                '<p class="card-subtitle">Department-wise pipeline &amp; daily compliance</p>' +
+              '</div>' +
+              '<div class="row-start">' +
+                '<button type="button" class="btn btn-secondary btn-sm" onclick="window.resetAllData()">Reset</button>' +
+                '<button type="button" class="btn btn-success btn-sm" onclick="window.exportCsv()">⬇ CSV</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="grid-3">' +
+              '<div class="kpi-box" style="background: var(--accent-indigo-soft); border-color: #c7d2fe;">' +
+                '<span class="kpi-label" style="color: #3730a3;">Secured HL/LAP</span>' +
+                '<span class="kpi-value" style="color: #1e1b4b;">' + securedCount + ' Files</span>' +
+              '</div>' +
+              '<div class="kpi-box" style="background: var(--accent-purple-soft); border-color: #ddd6fe;">' +
+                '<span class="kpi-label" style="color: #5b21b6;">Unsecured BL/PL</span>' +
+                '<span class="kpi-value" style="color: #3b0764;">' + unsecuredCount + ' Files</span>' +
+              '</div>' +
+              '<div class="kpi-box" style="background: var(--brand-sky-soft); border-color: #bae6fd;">' +
+                '<span class="kpi-label" style="color: #0369a1;">Car Loan Desk</span>' +
+                '<span class="kpi-value" style="color: var(--brand-navy);">' + carCount + ' Files</span>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="grid-3">' +
+              '<div class="kpi-box" style="background: var(--bg-subtle);">' +
+                '<span class="kpi-label" style="color: var(--text-muted);">Total Calls</span>' +
+                '<span class="kpi-value" style="color: var(--brand-navy);">' + totalCalls + '</span>' +
+              '</div>' +
+              '<div class="kpi-box" style="background: #f0fdf4; border-color: #bbf7d0;">' +
+                '<span class="kpi-label" style="color: #047857;">Interested</span>' +
+                '<span class="kpi-value" style="color: #065f46;">' + totalInterested + '</span>' +
+              '</div>' +
+              '<div class="kpi-box" style="background: #fffbeb; border-color: #fde68a;">' +
+                '<span class="kpi-label" style="color: #b45309;">Sanctioned+</span>' +
+                '<span class="kpi-value" style="color: #78350f;">' + sanctionedCount + '</span>' +
+              '</div>' +
+            '</div>' +
+          '</section>' +
+
+          '<section class="card stack-sm">' +
+            '<div class="field-group">' +
+              '<label class="field-label" for="sheet-webhook-input">Google Sheets Apps Script Web App URL (Optional Sync)</label>' +
+              '<input id="sheet-webhook-input" type="url" class="input" placeholder="https://script.google.com/macros/s/.../exec" value="' + escapeHtml(state.sheetWebhookUrl || "") + '" />' +
+            '</div>' +
+            '<button type="button" class="btn btn-sky btn-block" onclick="window.testAndSaveSheetWebhook()">Test &amp; Sync to Google Sheet</button>' +
+          '</section>' +
+
+          '<section class="card stack-sm">' +
+            '<h3 class="section-label" style="margin-bottom: 0;">03 Dec 2026 — Caller Compliance</h3>' +
+            '<div>' + complianceRows + '</div>' +
+          '</section>' +
+
+          '<section class="card stack-sm">' +
+            '<h3 class="section-label" style="margin-bottom: 0;">End-to-End Routing &amp; Sync Log</h3>' +
+            '<div class="stack-sm">' + timelineCards + '</div>' +
+          '</section>'
+        );
+      }
+
+      /* =====================================================================
+         OPTIONAL GOOGLE SHEETS WEBHOOK SYNC & CSV EXPORT
+         ===================================================================== */
+      function syncPayloadToSheet(payload) {
+        const url = (state.sheetWebhookUrl || "").trim();
+        const statusEl = document.getElementById("sync-status-label");
+        if (!url) {
+          if (statusEl) statusEl.textContent = "Saved locally";
+          return;
+        }
+        if (statusEl) statusEl.textContent = "Syncing to Sheet...";
+        fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(Object.assign({ timestamp: new Date().toISOString(), date: TODAY_DATE }, payload))
+        }).then(function () {
+          if (statusEl) statusEl.textContent = "Synced to Sheet ✓";
+        }).catch(function () {
+          if (statusEl) statusEl.textContent = "Sheet offline (Saved locally)";
+        });
+      }
+
+      function testAndSaveSheetWebhook() {
+        const input = document.getElementById("sheet-webhook-input");
+        if (!input) return;
+        const url = input.value.trim();
+        state.sheetWebhookUrl = url;
+        saveState();
+
+        if (!url) {
+          showToast("Webhook URL cleared. Data saves in browser localStorage.", "info");
+          return;
+        }
+
+        if (!/^https:\/\/script\.google\.com\/macros\/s\/.+/.test(url)) {
+          showToast("Saved URL. Ensure it is a valid Google Apps Script /exec web app URL.", "warning");
+        }
+
+        syncPayloadToSheet({
+          eventType: "WEBHOOK_TEST",
+          summary: {
+            totalLeads: state.leads.length,
+            totalCalls: state.eveningReports.reduce(function (s, r) { return s + (r.totalCalls || 0); }, 0)
+          }
+        });
+        showToast("Test payload sent to Google Sheet webhook!", "success");
+      }
+
+      function exportCsv() {
+        const headers = [
+          "Lead ID", "Date", "Customer Name", "Mobile", "Loan Product",
+          "Operations Department", "Expected Amount", "Telecaller", "Next Follow-up",
+          "Sales Status", "Docs Handed Over", "Documents", "Lender",
+          "Operations Stage", "LAN Number", "Sales Remarks", "Operations Remarks"
+        ];
+
+        const rows = state.leads.map(function (l) {
+          return [
+            l.id,
+            l.date,
+            l.customerName,
+            l.phone,
+            l.product,
+            l.department,
+            l.amount.replace(/,/g, ""),
+            l.telecaller,
+            l.nextFollowup,
+            l.salesStatus,
+            l.docsHandedOver ? "Yes" : "No",
+            l.docs.join(" | "),
+            l.lender,
+            l.opsStage,
+            l.lanNumber || "",
+            l.salesRemarks || "",
+            l.opsRemarks || ""
+          ].map(function (val) {
+            return '"' + String(val || "").replace(/"/g, '""') + '"';
+          }).join(",");
+        });
+
+        const csvString = [headers.join(","), ...rows].join("\n");
+        const blob = new Blob([csvString], { type: "text/csv;charset=utf-8;" });
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.setAttribute("href", url);
+        link.setAttribute("download", "WASUREKHA_Tracker_03Dec2026.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast("CSV exported: WASUREKHA_Tracker_03Dec2026.csv", "success");
+      }
+
+      /* =====================================================================
+         MAIN RENDER & PUBLIC WINDOW HOOKS
+         ===================================================================== */
+      function switchRole(roleName) {
+        state.activeRole = roleName;
+        saveState();
+        render();
+      }
+
+      function updateFooterStats() {
+        const secured = state.leads.filter(function (l) { return l.department === "Secured (HL/LAP)"; }).length;
+        const unsecured = state.leads.filter(function (l) { return l.department === "Unsecured (BL/PL)"; }).length;
+        const car = state.leads.filter(function (l) { return l.department === "Car Loan"; }).length;
+        const el = document.getElementById("pipeline-counts");
+        if (el) {
+          el.textContent = "HL/LAP: " + secured + " • BL/PL: " + unsecured + " • Car: " + car;
+        }
+      }
+
+      function render() {
+        try {
+          const roles = ["telecaller", "sales", "operations", "admin"];
+          roles.forEach(function (r) {
+            const btn = document.getElementById("role-btn-" + r);
+            if (btn) {
+              if (state.activeRole === r) btn.classList.add("active");
+              else btn.classList.remove("active");
+            }
+          });
+
+          const mainEl = document.getElementById("app-main");
+          if (!mainEl) return;
+
+          if (state.activeRole === "telecaller") {
+            mainEl.innerHTML = renderTelecallerView();
+            toggleInterestedSection();
+            updateRoutingPill();
+          } else if (state.activeRole === "sales") {
+            mainEl.innerHTML = renderSalesView();
+          } else if (state.activeRole === "operations") {
+            mainEl.innerHTML = renderOperationsView();
+          } else {
+            mainEl.innerHTML = renderAdminView();
+          }
+
+          updateFooterStats();
+        } catch (err) {
+          console.error("Render failure:", err);
+        }
+      }
+
+      window.switchRole = switchRole;
+      window.setTelecallerSubTab = setTelecallerSubTab;
+      window.selectCaller = selectCaller;
+      window.toggleInterestedSection = toggleInterestedSection;
+      window.updateRoutingPill = updateRoutingPill;
+      window.submitMorningCommitment = submitMorningCommitment;
+      window.submitEveningReport = submitEveningReport;
+      window.setSalesDeptFilter = setSalesDeptFilter;
+      window.updateSalesStatus = updateSalesStatus;
+      window.toggleLeadDoc = toggleLeadDoc;
+      window.saveSalesRemark = saveSalesRemark;
+      window.handoverDocsToOps = handoverDocsToOps;
+      window.setOpsDeptTab = setOpsDeptTab;
+      window.updateOpsField = updateOpsField;
+      window.saveOpsDetails = saveOpsDetails;
+      window.testAndSaveSheetWebhook = testAndSaveSheetWebhook;
+      window.exportCsv = exportCsv;
+      window.resetAllData = resetAllData;
+      window.hideToast = hideToast;
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", render);
+      } else {
+        render();
+      }
+    })();
+  </script>
+</body>
+</html>
