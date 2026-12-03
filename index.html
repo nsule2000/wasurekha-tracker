@@ -155,6 +155,11 @@
       display: block;
     }
 
+    .brand-domain {
+      color: #7dd3fc;
+      font-weight: 600;
+    }
+
     .brand-title {
       font-size: 18px;
       font-weight: 800;
@@ -162,13 +167,67 @@
       margin-top: 1px;
     }
 
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
     .date-chip {
       background: rgba(255, 255, 255, 0.16);
       border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 5px 9px;
+      border-radius: var(--radius-pill);
+      font-size: 10.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .logout-btn {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      color: #ffffff;
       padding: 5px 10px;
       border-radius: var(--radius-pill);
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+
+    .logout-btn:hover {
+      background: rgba(220, 38, 38, 0.85);
+      border-color: rgba(255, 255, 255, 0.5);
+    }
+
+    .session-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(14, 34, 56, 0.52);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--radius-md);
+      padding: 6px 10px;
+      margin-bottom: 10px;
       font-size: 11px;
+    }
+
+    .session-user-text {
+      color: #f8fafc;
       font-weight: 700;
+    }
+
+    .session-dept-tag {
+      background: rgba(125, 211, 252, 0.22);
+      color: #e0f2fe;
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      font-size: 10px;
+      font-weight: 800;
       white-space: nowrap;
     }
 
@@ -319,6 +378,13 @@
       background: #f0fdf4;
       font-weight: 800;
       color: #065f46;
+    }
+
+    .pin-input {
+      letter-spacing: 0.28em;
+      font-weight: 800;
+      font-size: 15px;
+      text-align: center;
     }
 
     .textarea {
@@ -610,17 +676,25 @@
 
   <!-- Mobile App Shell -->
   <div class="app-shell">
-    <!-- Top App Header & Four Role Switcher Tabs -->
+    <!-- Top App Header, Session Strip & Role Switcher Tabs -->
     <header class="app-header">
       <div class="header-top">
         <div>
-          <span class="brand-eyebrow">Wasurekha Property &amp; Loans</span>
+          <span class="brand-eyebrow">WASUREKHA PROPERTY &amp; LOANS <span class="brand-domain">• wasurekha.com</span></span>
           <h1 class="brand-title">WASUREKHA Team Tracker</h1>
         </div>
-        <span class="date-chip">03 Dec 2026</span>
+        <div class="header-actions">
+          <span class="date-chip">03 Dec 2026</span>
+          <button type="button" id="header-logout-btn" class="logout-btn" style="display: none;" onclick="window.logoutUser()">Logout</button>
+        </div>
       </div>
 
-      <nav class="role-tabs" aria-label="Team Roles">
+      <div id="session-strip" class="session-strip" style="display: none;">
+        <span id="session-user-label" class="session-user-text"></span>
+        <span id="session-dept-label" class="session-dept-tag"></span>
+      </div>
+
+      <nav id="role-tabs-nav" class="role-tabs" aria-label="Team Roles" style="display: none;">
         <button type="button" id="role-btn-telecaller" class="role-tab active" onclick="window.switchRole('telecaller')">Telecaller</button>
         <button type="button" id="role-btn-sales" class="role-tab" onclick="window.switchRole('sales')">Sales</button>
         <button type="button" id="role-btn-operations" class="role-tab" onclick="window.switchRole('operations')">Operations</button>
@@ -633,7 +707,7 @@
 
     <!-- Bottom Pipeline Status Strip -->
     <footer class="bottom-bar">
-      <span id="sync-status-label">Local + Sheet Ready</span>
+      <span id="sync-status-label">wasurekha.com • Local + Sheet Ready</span>
       <span id="pipeline-counts" style="font-weight: 700; color: var(--brand-navy);">HL/LAP: 1 • BL/PL: 2 • Car: 2</span>
     </footer>
   </div>
@@ -643,10 +717,109 @@
       "use strict";
 
       /* =====================================================================
-         CONSTANTS & DEPARTMENT AUTO-ROUTING RULES
+         CONSTANTS, TEAM DIRECTORY & DEPARTMENT AUTO-ROUTING RULES
          ===================================================================== */
-      const STORAGE_KEY = "wasurekha_tracker_state_dec03_2026_v1";
+      const STORAGE_KEY = "wasurekha_tracker_state_dec03_2026_v2";
       const TODAY_DATE = "03/12/2026";
+
+      const DEFAULT_USERS = [
+        {
+          id: "usr-admin-1",
+          name: "Nitin Sule (MD)",
+          pin: "9999",
+          role: "admin",
+          department: "All Desks (MD)",
+          callerName: ""
+        },
+        {
+          id: "usr-tc-1",
+          name: "Sayali Thakare",
+          pin: "1001",
+          role: "telecaller",
+          department: "Telecalling",
+          callerName: "Sayali Thakare"
+        },
+        {
+          id: "usr-tc-2",
+          name: "Neha Paleja",
+          pin: "1002",
+          role: "telecaller",
+          department: "Telecalling",
+          callerName: "Neha Paleja"
+        },
+        {
+          id: "usr-tc-3",
+          name: "Krushnai Dhote",
+          pin: "1003",
+          role: "telecaller",
+          department: "Telecalling",
+          callerName: "Krushnai Dhote"
+        },
+        {
+          id: "usr-tc-4",
+          name: "Pragati Shirke",
+          pin: "1004",
+          role: "telecaller",
+          department: "Telecalling",
+          callerName: "Pragati Shirke"
+        },
+        {
+          id: "usr-tc-5",
+          name: "Saudagar",
+          pin: "1005",
+          role: "telecaller",
+          department: "Telecalling",
+          callerName: "Saudagar"
+        },
+        {
+          id: "usr-tc-6",
+          name: "Poonam Wankhade",
+          pin: "1006",
+          role: "telecaller",
+          department: "Telecalling",
+          callerName: "Poonam Wankhade"
+        },
+        {
+          id: "usr-sl-1",
+          name: "Sales Executive 1 (Aarav)",
+          pin: "2001",
+          role: "sales",
+          department: "Sales Desk",
+          callerName: ""
+        },
+        {
+          id: "usr-sl-2",
+          name: "Sales Executive 2 (Pooja)",
+          pin: "2002",
+          role: "sales",
+          department: "Sales Desk",
+          callerName: ""
+        },
+        {
+          id: "usr-op-1",
+          name: "Ops Secured (HL/LAP)",
+          pin: "3001",
+          role: "operations",
+          department: "Secured (HL/LAP)",
+          callerName: ""
+        },
+        {
+          id: "usr-op-2",
+          name: "Ops Unsecured (BL/PL)",
+          pin: "3002",
+          role: "operations",
+          department: "Unsecured (BL/PL)",
+          callerName: ""
+        },
+        {
+          id: "usr-op-3",
+          name: "Ops Car Loan",
+          pin: "3003",
+          role: "operations",
+          department: "Car Loan",
+          callerName: ""
+        }
+      ];
 
       const CALLERS = [
         "Sayali Thakare",
@@ -737,6 +910,10 @@
          ===================================================================== */
       function getSeedState() {
         return {
+          currentUserId: "",
+          selectedLoginUserId: DEFAULT_USERS[1].id,
+          showDemoPinHints: false,
+          users: DEFAULT_USERS.map(function (u) { return Object.assign({}, u); }),
           activeRole: "telecaller",
           telecallerSubTab: "evening",
           selectedCaller: "Sayali Thakare",
@@ -999,7 +1176,7 @@
       }
 
       /* =====================================================================
-         STATE PERSISTENCE & RESET
+         STATE PERSISTENCE, AUTHENTICATION & ACCESS HELPERS
          ===================================================================== */
       function loadState() {
         try {
@@ -1007,7 +1184,11 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.leads) && Array.isArray(parsed.eveningReports)) {
-              return Object.assign(getSeedState(), parsed);
+              const merged = Object.assign(getSeedState(), parsed);
+              if (!Array.isArray(merged.users) || merged.users.length === 0) {
+                merged.users = DEFAULT_USERS.map(function (u) { return Object.assign({}, u); });
+              }
+              return merged;
             }
           }
         } catch (err) {
@@ -1026,11 +1207,170 @@
         }
       }
 
-      function resetAllData() {
-        state = getSeedState();
+      function getCurrentUser() {
+        if (!state.currentUserId) return null;
+        return state.users.find(function (u) { return u.id === state.currentUserId; }) || null;
+      }
+
+      function getActorStamp(fallbackRole) {
+        const user = getCurrentUser();
+        if (user) return user.name;
+        if (fallbackRole === "telecaller") return state.selectedCaller;
+        if (fallbackRole === "sales") return "Sales Desk";
+        if (fallbackRole === "operations") return "Operations Desk";
+        return "Nitin Sule (MD)";
+      }
+
+      function applyUserWorkspaceScope(user) {
+        if (!user) return;
+        if (user.role === "telecaller") {
+          state.activeRole = "telecaller";
+          state.selectedCaller = user.callerName || user.name;
+        } else if (user.role === "sales") {
+          state.activeRole = "sales";
+          state.salesDeptFilter = "ALL";
+        } else if (user.role === "operations") {
+          state.activeRole = "operations";
+          if (user.department === "Secured (HL/LAP)" || user.department === "Unsecured (BL/PL)" || user.department === "Car Loan") {
+            state.opsDeptTab = user.department;
+          }
+        } else if (user.role === "admin") {
+          state.activeRole = "admin";
+        }
+      }
+
+      function selectLoginUser(userId) {
+        state.selectedLoginUserId = userId;
         saveState();
-        showToast("Dec 3, 2026 sample pipeline reset complete.", "success");
         render();
+      }
+
+      function toggleDemoPinHints() {
+        state.showDemoPinHints = !state.showDemoPinHints;
+        saveState();
+        render();
+      }
+
+      function loginWithPin(e) {
+        e.preventDefault();
+        const userSelect = document.getElementById("login-user-select");
+        const pinInput = document.getElementById("login-pin-input");
+        if (!userSelect || !pinInput) return;
+
+        const chosenUser = state.users.find(function (u) { return u.id === userSelect.value; });
+        const enteredPin = pinInput.value.trim();
+
+        if (!chosenUser) {
+          showToast("Please select a team member.", "error");
+          return;
+        }
+
+        if (!/^\d{4}$/.test(enteredPin)) {
+          showToast("Enter a valid 4-digit PIN.", "error");
+          return;
+        }
+
+        if (chosenUser.pin !== enteredPin) {
+          showToast("Invalid 4-digit PIN for " + chosenUser.name + ".", "error");
+          return;
+        }
+
+        state.currentUserId = chosenUser.id;
+        state.selectedLoginUserId = chosenUser.id;
+        applyUserWorkspaceScope(chosenUser);
+        saveState();
+        showToast("Welcome, " + chosenUser.name + " (" + chosenUser.department + ")!", "success");
+        render();
+      }
+
+      function logoutUser() {
+        const current = getCurrentUser();
+        state.currentUserId = "";
+        if (current) {
+          state.selectedLoginUserId = current.id;
+        }
+        saveState();
+        showToast("Logged out of WASUREKHA Team Tracker.", "info");
+        render();
+      }
+
+      function resetAllData() {
+        const preservedUsers = state.users.map(function (u) { return Object.assign({}, u); });
+        const activeUser = getCurrentUser();
+        const fresh = getSeedState();
+        fresh.users = preservedUsers;
+        fresh.currentUserId = activeUser ? activeUser.id : "";
+        fresh.selectedLoginUserId = activeUser ? activeUser.id : preservedUsers[1].id;
+        state = fresh;
+        if (activeUser) applyUserWorkspaceScope(activeUser);
+        saveState();
+        showToast("Dec 3, 2026 sample pipeline reset complete (team PINs preserved).", "success");
+        render();
+      }
+
+      /* =====================================================================
+         LOGIN GATE VIEW (NAME + 4-DIGIT PIN)
+         ===================================================================== */
+      function renderLoginGateView() {
+        const selectedUser = state.users.find(function (u) { return u.id === state.selectedLoginUserId; }) || state.users[0];
+
+        const userOptionsHtml = state.users.map(function (u) {
+          const sel = selectedUser && u.id === selectedUser.id ? "selected" : "";
+          return (
+            '<option value="' + escapeHtml(u.id) + '" ' + sel + '>' +
+              escapeHtml(u.name) + ' — ' + escapeHtml(u.department) +
+            '</option>'
+          );
+        }).join("");
+
+        const hintsBlock = state.showDemoPinHints
+          ? '<div style="background: var(--bg-subtle); border: 1px dashed var(--border-medium); border-radius: var(--radius-md); padding: 10px; font-size: 11px; color: var(--text-secondary);" class="stack-sm">' +
+              '<div style="font-weight: 800; color: var(--brand-navy);">Team PIN Reference (Admin / Staff)</div>' +
+              '<div><strong>MD / Admin:</strong> Nitin Sule (MD) — <code>9999</code></div>' +
+              '<div><strong>Telecallers:</strong> Sayali <code>1001</code> • Neha <code>1002</code> • Krushnai <code>1003</code> • Pragati <code>1004</code> • Saudagar <code>1005</code> • Poonam <code>1006</code></div>' +
+              '<div><strong>Sales Desk:</strong> Aarav <code>2001</code> • Pooja <code>2002</code></div>' +
+              '<div><strong>Operations Desks:</strong> Secured HL/LAP <code>3001</code> • Unsecured BL/PL <code>3002</code> • Car Loan <code>3003</code></div>' +
+            '</div>'
+          : "";
+
+        return (
+          '<section class="card stack-md">' +
+            '<div class="row-between">' +
+              '<div>' +
+                '<span class="badge badge-navy">wasurekha.com</span>' +
+                '<h2 class="card-title" style="font-size: 16px; margin-top: 6px;">Team Member PIN Login</h2>' +
+                '<p class="card-subtitle">Select your name &amp; enter your 4-digit PIN to open your workspace</p>' +
+              '</div>' +
+            '</div>' +
+
+            '<form class="stack-md" onsubmit="window.loginWithPin(event)">' +
+              '<div class="field-group">' +
+                '<label class="field-label" for="login-user-select">Team Member Name &amp; Desk</label>' +
+                '<select id="login-user-select" class="select" onchange="window.selectLoginUser(this.value)">' +
+                  userOptionsHtml +
+                '</select>' +
+              '</div>' +
+
+              '<div class="field-group">' +
+                '<label class="field-label" for="login-pin-input">4-Digit PIN *</label>' +
+                '<input id="login-pin-input" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" class="input pin-input" placeholder="••••" autocomplete="off" required />' +
+              '</div>' +
+
+              '<button type="submit" class="btn btn-primary btn-block">Login to Workspace</button>' +
+            '</form>' +
+
+            '<div class="divider"></div>' +
+
+            '<div class="row-between">' +
+              '<span style="font-size: 11px; color: var(--text-muted);">Need PIN reference?</span>' +
+              '<button type="button" class="btn btn-secondary btn-sm" onclick="window.toggleDemoPinHints()">' +
+                (state.showDemoPinHints ? "Hide PIN List" : "Show PIN Reference") +
+              '</button>' +
+            '</div>' +
+
+            hintsBlock +
+          '</section>'
+        );
       }
 
       /* =====================================================================
@@ -1103,7 +1443,13 @@
          ROLE 1: TELECALLER (MORNING COMMITMENT + EVENING REPORT & AUTO-ROUTE)
          ===================================================================== */
       function renderTelecallerView() {
-        const caller = state.selectedCaller;
+        const currentUser = getCurrentUser();
+        const isLockedCaller = currentUser && currentUser.role === "telecaller";
+        const caller = isLockedCaller ? (currentUser.callerName || currentUser.name) : state.selectedCaller;
+        if (isLockedCaller && state.selectedCaller !== caller) {
+          state.selectedCaller = caller;
+        }
+
         const morningRec = state.morningCommitments.find(
           function (m) { return m.date === TODAY_DATE && m.caller === caller; }
         );
@@ -1111,10 +1457,20 @@
           function (e) { return e.date === TODAY_DATE && e.caller === caller; }
         );
 
-        const callerOptionsHtml = CALLERS.map(function (name) {
-          const sel = name === caller ? "selected" : "";
-          return '<option value="' + escapeHtml(name) + '" ' + sel + '>' + escapeHtml(name) + '</option>';
-        }).join("");
+        const callerControlHtml = isLockedCaller
+          ? '<div class="field-group" style="flex: 1; max-width: 225px;">' +
+              '<span class="field-label">Logged-in Telecaller</span>' +
+              '<div class="input" style="background: var(--bg-subtle); font-weight: 800; color: var(--brand-navy);">' + escapeHtml(caller) + '</div>' +
+            '</div>'
+          : '<div class="field-group" style="flex: 1; max-width: 215px;">' +
+              '<label class="field-label" for="caller-select">Select Telecaller</label>' +
+              '<select id="caller-select" class="select" onchange="window.selectCaller(this.value)">' +
+                CALLERS.map(function (name) {
+                  const sel = name === caller ? "selected" : "";
+                  return '<option value="' + escapeHtml(name) + '" ' + sel + '>' + escapeHtml(name) + '</option>';
+                }).join("") +
+              '</select>' +
+            '</div>';
 
         const amBadge = morningRec
           ? '<span class="badge badge-emerald">AM: Submitted ✓</span>'
@@ -1296,6 +1652,13 @@
       }
 
       function selectCaller(callerName) {
+        const currentUser = getCurrentUser();
+        if (currentUser && currentUser.role === "telecaller") {
+          state.selectedCaller = currentUser.callerName || currentUser.name;
+          showToast("Your workspace is locked to " + state.selectedCaller + ".", "info");
+          render();
+          return;
+        }
         state.selectedCaller = callerName;
         saveState();
         render();
@@ -1319,6 +1682,11 @@
 
       function submitMorningCommitment(e) {
         e.preventDefault();
+        const currentUser = getCurrentUser();
+        const callerName = currentUser && currentUser.role === "telecaller"
+          ? (currentUser.callerName || currentUser.name)
+          : state.selectedCaller;
+
         const followups = parseInt(document.getElementById("mc-followups").value, 10) || 0;
         const filesToProcess = parseInt(document.getElementById("mc-files").value, 10) || 0;
         const product = document.getElementById("mc-product").value;
@@ -1335,7 +1703,8 @@
         const record = {
           id: "mc-" + Date.now(),
           date: TODAY_DATE,
-          caller: state.selectedCaller,
+          caller: callerName,
+          submittedBy: getActorStamp("telecaller"),
           followups: followups,
           product: product,
           filesToProcess: filesToProcess,
@@ -1346,19 +1715,25 @@
         };
 
         const idx = state.morningCommitments.findIndex(
-          function (m) { return m.date === TODAY_DATE && m.caller === state.selectedCaller; }
+          function (m) { return m.date === TODAY_DATE && m.caller === callerName; }
         );
         if (idx >= 0) state.morningCommitments[idx] = record;
         else state.morningCommitments.push(record);
 
         saveState();
         syncPayloadToSheet({ eventType: "MORNING_COMMITMENT", data: record });
-        showToast("Morning Commitment saved for " + state.selectedCaller + ".", "success");
+        showToast("Morning Commitment saved for " + callerName + ".", "success");
         render();
       }
 
       function submitEveningReport(e) {
         e.preventDefault();
+        const currentUser = getCurrentUser();
+        const callerName = currentUser && currentUser.role === "telecaller"
+          ? (currentUser.callerName || currentUser.name)
+          : state.selectedCaller;
+        const actorName = getActorStamp("telecaller");
+
         const totalCalls = parseInt(document.getElementById("er-total").value, 10) || 0;
         const offCalls = parseInt(document.getElementById("er-off").value, 10) || 0;
         const noResponse = parseInt(document.getElementById("er-noresp").value, 10) || 0;
@@ -1402,7 +1777,7 @@
             product: product,
             department: dept,
             amount: amount,
-            telecaller: state.selectedCaller,
+            telecaller: callerName,
             nextFollowup: nextFollowup,
             salesStatus: "Meeting Scheduled",
             docsHandedOver: false,
@@ -1413,7 +1788,7 @@
             lanNumber: "",
             opsRemarks: "Auto-routed to " + dept + " desk; awaiting Sales docs.",
             timeline: [
-              nowTimeLabel() + " • " + state.selectedCaller + " routed " + product + " to Sales & " + dept + " Ops"
+              nowTimeLabel() + " • " + actorName + " routed " + product + " to Sales & " + dept + " Ops"
             ]
           };
 
@@ -1424,7 +1799,8 @@
         const eveningRecord = {
           id: "er-" + Date.now(),
           date: TODAY_DATE,
-          caller: state.selectedCaller,
+          caller: callerName,
+          submittedBy: actorName,
           totalCalls: totalCalls,
           offCalls: offCalls,
           noResponse: noResponse,
@@ -1434,7 +1810,7 @@
         };
 
         const idx = state.eveningReports.findIndex(
-          function (r) { return r.date === TODAY_DATE && r.caller === state.selectedCaller; }
+          function (r) { return r.date === TODAY_DATE && r.caller === callerName; }
         );
         if (idx >= 0) state.eveningReports[idx] = eveningRecord;
         else state.eveningReports.push(eveningRecord);
@@ -1452,7 +1828,7 @@
             "success"
           );
         } else {
-          showToast("Evening call report saved for " + state.selectedCaller + ".", "success");
+          showToast("Evening call report saved for " + callerName + ".", "success");
         }
         render();
       }
@@ -1570,10 +1946,12 @@
       function updateSalesStatus(leadId, statusValue) {
         const lead = state.leads.find(function (l) { return l.id === leadId; });
         if (!lead) return;
+        const actor = getActorStamp("sales");
         lead.salesStatus = statusValue;
-        lead.timeline.push(nowTimeLabel() + ' • Sales updated status to "' + statusValue + '"');
+        lead.lastSalesBy = actor;
+        lead.timeline.push(nowTimeLabel() + ' • Sales (' + actor + ') updated status to "' + statusValue + '"');
         saveState();
-        syncPayloadToSheet({ eventType: "SALES_UPDATE", lead: lead });
+        syncPayloadToSheet({ eventType: "SALES_UPDATE", updatedBy: actor, lead: lead });
         showToast(lead.customerName + ": Sales status updated to " + statusValue + ".", "success");
         render();
       }
@@ -1581,13 +1959,15 @@
       function toggleLeadDoc(leadId, docName) {
         const lead = state.leads.find(function (l) { return l.id === leadId; });
         if (!lead) return;
+        const actor = getActorStamp("sales");
         const idx = lead.docs.indexOf(docName);
         if (idx >= 0) {
           lead.docs.splice(idx, 1);
         } else {
           lead.docs.push(docName);
         }
-        lead.timeline.push(nowTimeLabel() + ' • Sales checklist updated (' + docName + ')');
+        lead.lastSalesBy = actor;
+        lead.timeline.push(nowTimeLabel() + ' • Sales (' + actor + ') checklist updated (' + docName + ')');
         saveState();
         render();
       }
@@ -1596,10 +1976,12 @@
         const lead = state.leads.find(function (l) { return l.id === leadId; });
         const input = document.getElementById("sales-remark-" + leadId);
         if (!lead || !input) return;
+        const actor = getActorStamp("sales");
         lead.salesRemarks = input.value.trim();
-        lead.timeline.push(nowTimeLabel() + ' • Sales remark: "' + lead.salesRemarks + '"');
+        lead.lastSalesBy = actor;
+        lead.timeline.push(nowTimeLabel() + ' • Sales (' + actor + ') remark: "' + lead.salesRemarks + '"');
         saveState();
-        syncPayloadToSheet({ eventType: "SALES_REMARK", lead: lead });
+        syncPayloadToSheet({ eventType: "SALES_REMARK", updatedBy: actor, lead: lead });
         showToast("Sales remark synced to " + lead.department + " Operations.", "success");
         render();
       }
@@ -1611,11 +1993,13 @@
           showToast("Select at least 2 documents before handing over to Operations.", "warning");
           return;
         }
+        const actor = getActorStamp("sales");
         lead.salesStatus = "Meeting Done";
         lead.docsHandedOver = true;
-        lead.timeline.push(nowTimeLabel() + " • Sales handed over " + lead.docs.join(", ") + " to " + lead.department + " Ops");
+        lead.lastSalesBy = actor;
+        lead.timeline.push(nowTimeLabel() + " • Sales (" + actor + ") handed over " + lead.docs.join(", ") + " to " + lead.department + " Ops");
         saveState();
-        syncPayloadToSheet({ eventType: "DOCS_HANDOVER", lead: lead });
+        syncPayloadToSheet({ eventType: "DOCS_HANDOVER", updatedBy: actor, lead: lead });
         showToast(lead.customerName + " docs handed over to " + lead.department + " desk.", "success");
         render();
       }
@@ -1624,7 +2008,18 @@
          ROLE 3: OPERATIONS TEAM (3 DEPARTMENT SUB-TABS + STAGE & LENDER SYNC)
          ===================================================================== */
       function renderOperationsView() {
-        const deptTabsHtml = OPS_DEPARTMENTS.map(function (d) {
+        const currentUser = getCurrentUser();
+        const isScopedOps = currentUser && currentUser.role === "operations";
+
+        const allowedDepts = isScopedOps
+          ? OPS_DEPARTMENTS.filter(function (d) { return d.id === currentUser.department; })
+          : OPS_DEPARTMENTS;
+
+        if (isScopedOps && state.opsDeptTab !== currentUser.department) {
+          state.opsDeptTab = currentUser.department;
+        }
+
+        const deptTabsHtml = allowedDepts.map(function (d) {
           const count = state.leads.filter(function (l) { return l.department === d.id; }).length;
           const activeClass = state.opsDeptTab === d.id ? "active" : "";
           return '<button type="button" class="sub-tab ' + activeClass + '" onclick="window.setOpsDeptTab(\'' + escapeHtml(d.id) + '\')">' + escapeHtml(d.short) + ' (' + count + ')</button>';
@@ -1636,12 +2031,12 @@
           '<section class="card stack-sm">' +
             '<div class="row-between">' +
               '<div>' +
-                '<h2 class="card-title">Operations — Department Desks</h2>' +
+                '<h2 class="card-title">Operations — ' + (isScopedOps ? escapeHtml(currentUser.department) + ' Desk' : 'Department Desks') + '</h2>' +
                 '<p class="card-subtitle">Auto-routed leads + live Sales team document status</p>' +
               '</div>' +
               '<span class="badge badge-emerald">' + deptLeads.length + ' Files</span>' +
             '</div>' +
-            '<div class="sub-tabs sub-tabs-3">' + deptTabsHtml + '</div>' +
+            '<div class="sub-tabs ' + (allowedDepts.length === 1 ? "sub-tabs-1" : "sub-tabs-3") + '" style="' + (allowedDepts.length === 1 ? "grid-template-columns: 1fr;" : "") + '">' + deptTabsHtml + '</div>' +
           '</section>';
 
         if (deptLeads.length === 0) {
@@ -1721,6 +2116,11 @@
       }
 
       function setOpsDeptTab(deptId) {
+        const currentUser = getCurrentUser();
+        if (currentUser && currentUser.role === "operations" && deptId !== currentUser.department) {
+          showToast("Your login is scoped to " + currentUser.department + ".", "info");
+          return;
+        }
         state.opsDeptTab = deptId;
         saveState();
         render();
@@ -1729,11 +2129,13 @@
       function updateOpsField(leadId, fieldName, value) {
         const lead = state.leads.find(function (l) { return l.id === leadId; });
         if (!lead) return;
+        const actor = getActorStamp("operations");
         lead[fieldName] = value;
+        lead.lastOpsBy = actor;
         const label = fieldName === "lender" ? "Lender" : "Stage";
-        lead.timeline.push(nowTimeLabel() + " • " + lead.department + " Ops updated " + label + " to " + value);
+        lead.timeline.push(nowTimeLabel() + " • " + lead.department + " Ops (" + actor + ") updated " + label + " to " + value);
         saveState();
-        syncPayloadToSheet({ eventType: "OPS_UPDATE", lead: lead });
+        syncPayloadToSheet({ eventType: "OPS_UPDATE", updatedBy: actor, lead: lead });
         showToast(lead.customerName + ": " + label + " set to " + value + ".", "success");
         render();
       }
@@ -1743,17 +2145,19 @@
         const lanInput = document.getElementById("ops-lan-" + leadId);
         const remInput = document.getElementById("ops-remark-" + leadId);
         if (!lead || !remInput) return;
+        const actor = getActorStamp("operations");
         if (lanInput) lead.lanNumber = lanInput.value.trim();
         lead.opsRemarks = remInput.value.trim();
-        lead.timeline.push(nowTimeLabel() + ' • ' + lead.department + ' Ops note: "' + lead.opsRemarks + '"');
+        lead.lastOpsBy = actor;
+        lead.timeline.push(nowTimeLabel() + ' • ' + lead.department + ' Ops (' + actor + ') note: "' + lead.opsRemarks + '"');
         saveState();
-        syncPayloadToSheet({ eventType: "OPS_REMARK", lead: lead });
+        syncPayloadToSheet({ eventType: "OPS_REMARK", updatedBy: actor, lead: lead });
         showToast("Operations LAN & note synced to Sales & Admin.", "success");
         render();
       }
 
       /* =====================================================================
-         ROLE 4: ADMIN / MD DASHBOARD (KPIs, COMPLIANCE, TIMELINE, CSV, SHEET)
+         ROLE 4: ADMIN / MD DASHBOARD (KPIs, COMPLIANCE, USER PINS, CSV)
          ===================================================================== */
       function renderAdminView() {
         const totalCalls = state.eveningReports.reduce(function (sum, r) { return sum + (r.totalCalls || 0); }, 0);
@@ -1798,6 +2202,25 @@
                 '<span>' + escapeHtml(l.lender) + ': <strong>' + escapeHtml(l.opsStage) + '</strong></span>' +
               '</div>' +
               '<div>' + eventsHtml + '</div>' +
+            '</div>'
+          );
+        }).join("");
+
+        const userDirectoryRows = state.users.map(function (u) {
+          const isLockedRole = u.role !== "admin";
+          return (
+            '<div style="background: var(--bg-subtle); border: 1px solid var(--border-light); border-radius: 10px; padding: 8px 10px;" class="stack-sm">' +
+              '<div class="row-between">' +
+                '<div>' +
+                  '<strong style="font-size: 12px;">' + escapeHtml(u.name) + '</strong>' +
+                  '<div style="font-size: 10.5px; color: var(--text-muted);">' + escapeHtml(u.department) + ' (' + escapeHtml(u.role.toUpperCase()) + ')</div>' +
+                '</div>' +
+                '<div class="row-start">' +
+                  '<input id="pin-edit-' + escapeHtml(u.id) + '" type="text" maxlength="4" class="input" style="width: 68px; padding: 5px 7px; text-align: center; font-weight: 800;" value="' + escapeHtml(u.pin) + '" />' +
+                  '<button type="button" class="btn btn-primary btn-sm" style="padding: 6px 9px;" onclick="window.updateUserPin(\'' + escapeHtml(u.id) + '\')">Save</button>' +
+                '</div>' +
+              '</div>' +
+              (isLockedRole ? '<div style="font-size: 10px; color: var(--text-muted);">Scoped to ' + escapeHtml(u.role) + ' workspace</div>' : '') +
             '</div>'
           );
         }).join("");
@@ -1859,11 +2282,108 @@
             '<div>' + complianceRows + '</div>' +
           '</section>' +
 
+          '<section class="card stack-md">' +
+            '<div>' +
+              '<h3 class="section-label" style="margin-bottom: 2px;">Team Logins &amp; 4-Digit PINs</h3>' +
+              '<p class="card-subtitle">Edit existing PINs or add a new team member</p>' +
+            '</div>' +
+            '<div class="stack-sm">' + userDirectoryRows + '</div>' +
+            '<div class="divider"></div>' +
+            '<form class="stack-sm" onsubmit="window.addTeamUser(event)">' +
+              '<div class="section-label" style="margin-bottom: 0;">Add Team Member</div>' +
+              '<div class="grid-2">' +
+                '<div class="field-group">' +
+                  '<label class="field-label" for="new-user-name">Full Name *</label>' +
+                  '<input id="new-user-name" type="text" class="input" placeholder="e.g. Rohit Kulkarni" required />' +
+                '</div>' +
+                '<div class="field-group">' +
+                  '<label class="field-label" for="new-user-pin">4-Digit PIN *</label>' +
+                  '<input id="new-user-pin" type="text" maxlength="4" pattern="[0-9]{4}" class="input" placeholder="4001" required />' +
+                '</div>' +
+              '</div>' +
+              '<div class="grid-2">' +
+                '<div class="field-group">' +
+                  '<label class="field-label" for="new-user-role">Role</label>' +
+                  '<select id="new-user-role" class="select">' +
+                    '<option value="telecaller">Telecaller</option>' +
+                    '<option value="sales">Sales Desk</option>' +
+                    '<option value="operations">Operations Desk</option>' +
+                    '<option value="admin">Admin / MD</option>' +
+                  '</select>' +
+                '</div>' +
+                '<div class="field-group">' +
+                  '<label class="field-label" for="new-user-dept">Department / Desk</label>' +
+                  '<select id="new-user-dept" class="select">' +
+                    '<option value="Telecalling">Telecalling</option>' +
+                    '<option value="Sales Desk">Sales Desk</option>' +
+                    '<option value="Secured (HL/LAP)">Secured (HL/LAP)</option>' +
+                    '<option value="Unsecured (BL/PL)">Unsecured (BL/PL)</option>' +
+                    '<option value="Car Loan">Car Loan</option>' +
+                    '<option value="All Desks (MD)">All Desks (MD)</option>' +
+                  '</select>' +
+                '</div>' +
+              '</div>' +
+              '<button type="submit" class="btn btn-primary btn-block">+ Add Team Login</button>' +
+            '</form>' +
+          '</section>' +
+
           '<section class="card stack-sm">' +
             '<h3 class="section-label" style="margin-bottom: 0;">End-to-End Routing &amp; Sync Log</h3>' +
             '<div class="stack-sm">' + timelineCards + '</div>' +
           '</section>'
         );
+      }
+
+      function updateUserPin(userId) {
+        const input = document.getElementById("pin-edit-" + userId);
+        const user = state.users.find(function (u) { return u.id === userId; });
+        if (!input || !user) return;
+        const nextPin = input.value.trim();
+        if (!/^\d{4}$/.test(nextPin)) {
+          showToast("PIN must be exactly 4 digits (0-9).", "error");
+          return;
+        }
+        user.pin = nextPin;
+        saveState();
+        showToast("Updated PIN for " + user.name + ".", "success");
+        render();
+      }
+
+      function addTeamUser(e) {
+        e.preventDefault();
+        const nameEl = document.getElementById("new-user-name");
+        const pinEl = document.getElementById("new-user-pin");
+        const roleEl = document.getElementById("new-user-role");
+        const deptEl = document.getElementById("new-user-dept");
+        if (!nameEl || !pinEl || !roleEl || !deptEl) return;
+
+        const name = nameEl.value.trim();
+        const pin = pinEl.value.trim();
+        const role = roleEl.value;
+        const dept = deptEl.value;
+
+        if (!name || !/^\d{4}$/.test(pin)) {
+          showToast("Enter a valid name and 4-digit PIN.", "error");
+          return;
+        }
+
+        const newUser = {
+          id: "usr-" + Date.now(),
+          name: name,
+          pin: pin,
+          role: role,
+          department: dept,
+          callerName: role === "telecaller" ? name : ""
+        };
+
+        if (role === "telecaller" && CALLERS.indexOf(name) === -1) {
+          CALLERS.push(name);
+        }
+
+        state.users.push(newUser);
+        saveState();
+        showToast("Added login for " + name + " (" + dept + ").", "success");
+        render();
       }
 
       /* =====================================================================
@@ -1964,6 +2484,16 @@
          MAIN RENDER & PUBLIC WINDOW HOOKS
          ===================================================================== */
       function switchRole(roleName) {
+        const currentUser = getCurrentUser();
+        if (!currentUser) {
+          showToast("Please log in with your Name and 4-digit PIN first.", "warning");
+          render();
+          return;
+        }
+        if (currentUser.role !== "admin" && currentUser.role !== roleName) {
+          showToast("Access restricted: your login is for " + currentUser.role.toUpperCase() + " workspace.", "warning");
+          return;
+        }
         state.activeRole = roleName;
         saveState();
         render();
@@ -1981,17 +2511,45 @@
 
       function render() {
         try {
+          const currentUser = getCurrentUser();
+          const navEl = document.getElementById("role-tabs-nav");
+          const stripEl = document.getElementById("session-strip");
+          const logoutBtn = document.getElementById("header-logout-btn");
+          const userLabel = document.getElementById("session-user-label");
+          const deptLabel = document.getElementById("session-dept-label");
+          const mainEl = document.getElementById("app-main");
+
+          if (!mainEl) return;
+
+          if (!currentUser) {
+            if (navEl) navEl.style.display = "none";
+            if (stripEl) stripEl.style.display = "none";
+            if (logoutBtn) logoutBtn.style.display = "none";
+            mainEl.innerHTML = renderLoginGateView();
+            updateFooterStats();
+            return;
+          }
+
+          if (navEl) navEl.style.display = "grid";
+          if (stripEl) stripEl.style.display = "flex";
+          if (logoutBtn) logoutBtn.style.display = "inline-block";
+          if (userLabel) userLabel.textContent = currentUser.name + " (" + currentUser.role.toUpperCase() + ")";
+          if (deptLabel) deptLabel.textContent = currentUser.department;
+
           const roles = ["telecaller", "sales", "operations", "admin"];
           roles.forEach(function (r) {
             const btn = document.getElementById("role-btn-" + r);
             if (btn) {
+              const allowed = currentUser.role === "admin" || currentUser.role === r;
+              btn.style.display = allowed ? "block" : "none";
               if (state.activeRole === r) btn.classList.add("active");
               else btn.classList.remove("active");
             }
           });
 
-          const mainEl = document.getElementById("app-main");
-          if (!mainEl) return;
+          if (currentUser.role !== "admin" && state.activeRole !== currentUser.role) {
+            state.activeRole = currentUser.role;
+          }
 
           if (state.activeRole === "telecaller") {
             mainEl.innerHTML = renderTelecallerView();
@@ -2012,6 +2570,12 @@
       }
 
       window.switchRole = switchRole;
+      window.selectLoginUser = selectLoginUser;
+      window.toggleDemoPinHints = toggleDemoPinHints;
+      window.loginWithPin = loginWithPin;
+      window.logoutUser = logoutUser;
+      window.updateUserPin = updateUserPin;
+      window.addTeamUser = addTeamUser;
       window.setTelecallerSubTab = setTelecallerSubTab;
       window.selectCaller = selectCaller;
       window.toggleInterestedSection = toggleInterestedSection;
