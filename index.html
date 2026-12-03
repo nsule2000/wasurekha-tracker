@@ -501,6 +501,7 @@
 
     function showToast(msg) {
       const el = document.getElementById("toastBox");
+      if (!el) return;
       el.textContent = msg;
       el.style.display = "block";
       clearTimeout(window.__toastTimer);
@@ -579,28 +580,10 @@
       render();
     }
 
-    function addCustomBank(dept, selectElementId, inputId) {
-      const inputEl = document.getElementById(inputId);
-      const bankName = (inputEl ? inputEl.value : "").trim();
-      if (!bankName) {
-        showToast("Enter a bank or lender name first");
-        return;
-      }
-      if (!state.banks[dept]) state.banks[dept] = [];
-      const exists = state.banks[dept].some(function(b) { return b.toLowerCase() === bankName.toLowerCase(); });
-      if (!exists) state.banks[dept].push(bankName);
-      const canonical = state.banks[dept].find(function(b) { return b.toLowerCase() === bankName.toLowerCase(); });
-      saveState(false);
-      render();
-      const sel = document.getElementById(selectElementId);
-      if (sel) sel.value = canonical;
-      showToast(canonical + " added to " + dept + " lenders");
-    }
-
     function bankOptionsHtml(dept, selectedBank) {
       const list = state.banks[dept] || [];
       return list.map(function(b) {
-        return '<option value="' + escapeHtml(b) + '" ' + (b === selectedBank ? "selected" : "") + '>' + escapeHtml(b) + "</option>";
+        return '<option value="' + escapeHtml(b) + '" ' + (b === selectedBank ? "selected" : "") + '>' + escapeHtml(b) + '</option>';
       }).join("");
     }
 
@@ -609,7 +592,14 @@
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeJsAttr(str) {
+      return String(str || "")
+        .replace(/\\/g, "\\\\")
+        .replace(/'/g, "\\'");
     }
 
     function submitMorningReport(e) {
@@ -636,12 +626,13 @@
       e.preventDefault();
       const u = currentUser();
       const caller = u && u.role === "Telecaller" ? u.name : document.getElementById("e_caller").value;
+      const noOffLead = !!(document.getElementById("e_no_off_lead") && document.getElementById("e_no_off_lead").checked);
       const totalCalls = Number(document.getElementById("e_total").value || 0);
       const offCalls = Number(document.getElementById("e_off").value || 0);
       const noResponse = Number(document.getElementById("e_noresp").value || 0);
       const notInterested = Number(document.getElementById("e_notint").value || 0);
-      const interestedCount = Number(document.getElementById("e_int").value || 0);
-      const notes = document.getElementById("e_notes").value.trim();
+      const interestedCount = noOffLead ? 0 : Number(document.getElementById("e_int").value || 0);
+      const notes = document.getElementById("e_notes").value.trim() || (noOffLead ? "No off lead today" : "");
 
       state.eveningReports.unshift({
         id: "e_" + Date.now(),
@@ -652,18 +643,19 @@
         noResponse: noResponse,
         notInterested: notInterested,
         interested: interestedCount,
+        noOffLead: noOffLead,
         notes: notes,
         submittedBy: u ? u.name : caller
       });
 
-      const custName = document.getElementById("l_name").value.trim();
-      const custPhone = document.getElementById("l_phone").value.trim();
-      const loanType = document.getElementById("l_type").value;
-      const amount = document.getElementById("l_amount").value.trim() || "0";
-      const bank = document.getElementById("l_bank").value;
-      const remark = document.getElementById("l_remark").value.trim();
+      const custName = noOffLead ? "" : (document.getElementById("l_name") ? document.getElementById("l_name").value.trim() : "");
+      const custPhone = noOffLead ? "" : (document.getElementById("l_phone") ? document.getElementById("l_phone").value.trim() : "");
+      const loanType = document.getElementById("l_type") ? document.getElementById("l_type").value : LOAN_TYPES[0].value;
+      const amount = document.getElementById("l_amount") ? (document.getElementById("l_amount").value.trim() || "0") : "0";
+      const bank = document.getElementById("l_bank") ? document.getElementById("l_bank").value : "";
+      const remark = document.getElementById("l_remark") ? document.getElementById("l_remark").value.trim() : "";
 
-      if (custName) {
+      if (!noOffLead && custName) {
         const dept = deptFromLoanType(loanType);
         const priorCount = getCustomerLeadCount(custName, custPhone);
         const leadLabel = priorCount > 0
@@ -695,7 +687,7 @@
         state.leads.unshift(newLead);
         showToast("Evening report saved & lead routed to Sales + " + dept);
       } else {
-        showToast("Evening call report saved");
+        showToast(noOffLead ? "Evening report saved (No Off Lead today)" : "Evening call report saved");
       }
 
       saveState(true);
@@ -724,6 +716,59 @@
       } else {
         box.innerHTML = "";
       }
+    }
+
+    function toggleNoOffLeadMode() {
+      const chk = document.getElementById("e_no_off_lead");
+      const sec = document.getElementById("tcLeadRouteSection");
+      const nameInp = document.getElementById("l_name");
+      const intInp = document.getElementById("e_int");
+      if (!chk || !sec) return;
+      if (chk.checked) {
+        sec.style.display = "none";
+        if (nameInp) nameInp.value = "";
+        if (intInp) intInp.value = "0";
+      } else {
+        sec.style.display = "block";
+      }
+    }
+
+    function adminAddBank() {
+      const u = currentUser();
+      if (!u || u.role !== "Admin") {
+        showToast("Only Admin / MD can add banks");
+        return;
+      }
+      const deptSel = document.getElementById("adm_bank_dept");
+      const nameInp = document.getElementById("adm_bank_name");
+      if (!deptSel || !nameInp) return;
+      const dept = deptSel.value;
+      const bankName = nameInp.value.trim();
+      if (!bankName) {
+        showToast("Enter bank / lender name");
+        return;
+      }
+      if (!state.banks[dept]) state.banks[dept] = [];
+      const exists = state.banks[dept].some(function(b) { return b.toLowerCase() === bankName.toLowerCase(); });
+      if (!exists) {
+        state.banks[dept].push(bankName);
+      }
+      saveState(false);
+      render();
+      showToast(bankName + " added to " + dept);
+    }
+
+    function adminDeleteBank(dept, bankName) {
+      const u = currentUser();
+      if (!u || u.role !== "Admin") {
+        showToast("Only Admin / MD can delete banks");
+        return;
+      }
+      if (!confirm("Remove " + bankName + " from " + dept + " lenders?")) return;
+      state.banks[dept] = (state.banks[dept] || []).filter(function(b) { return b !== bankName; });
+      saveState(false);
+      render();
+      showToast(bankName + " removed from " + dept);
     }
 
     function deleteLead(leadId) {
@@ -946,10 +991,10 @@
           '</div>' +
           '<div class="field">' +
             '<label for="loginPinInput">4-Digit PIN</label>' +
-            '<input id="loginPinInput" type="password" inputmode="numeric" maxlength="8" placeholder="Enter PIN (e.g. 9999)" onkeydown="if(event.key===\'Enter\'){loginWithPin(document.getElementById(\'loginUserSelect\').value, this.value)}" />' +
+            '<input id="loginPinInput" type="password" inputmode="numeric" maxlength="8" placeholder="Enter your PIN" onkeydown="if(event.key===\'Enter\'){loginWithPin(document.getElementById(\'loginUserSelect\').value, this.value)}" />' +
           '</div>' +
           '<button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="loginWithPin(document.getElementById(\'loginUserSelect\').value, document.getElementById(\'loginPinInput\').value)">Login to Workspace</button>' +
-          '<div class="hint-box"><b>Demo PINs:</b> MD/Admin: <code>9999</code> • Telecallers: <code>1101</code>–<code>1106</code> • Sales: <code>2201</code> • Ops (Secured/Unsecured/Car): <code>3301</code> / <code>3302</code> / <code>3303</code></div>' +
+          '<div class="hint-box">Enter your assigned 4-digit PIN to open your role workspace. Contact Admin / MD if you need PIN assistance.</div>' +
         '</div>'
       );
     }
@@ -1017,6 +1062,7 @@
         '<div class="card">' +
           '<div class="card-header"><div><div class="card-title">Evening Report &amp; Auto-Route Lead</div><div class="card-sub">Interested leads automatically route to Sales + HL/LAP, BL/PL, or Car Loan Ops</div></div></div>' +
           '<form onsubmit="submitEveningAndLead(event)">' +
+            '<div class="field" style="margin-bottom:12px;"><label class="chk-item" style="width:fit-content;"><input id="e_no_off_lead" type="checkbox" onchange="toggleNoOffLeadMode()" /> No Off Lead Today (No Lead to Route)</label></div>' +
             '<div class="grid-3">' +
               '<div class="field"><label>Date</label><input id="e_date" type="date" value="2026-12-03" required /></div>' +
               '<div class="field"><label>Telecaller</label><select id="e_caller" ' + (lockedCaller ? "disabled" : "") + '>' +
@@ -1031,29 +1077,30 @@
               '<div class="field"><label>Interested Leads</label><input id="e_int" type="number" min="0" value="1" /></div>' +
             '</div>' +
             '<div class="field"><label>Evening Call Summary / Notes</label><input id="e_notes" type="text" placeholder="Short summary of today\'s calls" /></div>' +
-            '<hr style="border:none;border-top:1px solid var(--line);margin:14px 0;" />' +
-            '<div class="card-header">' +
-              '<div><div class="card-title">Route Lead to Sales &amp; Department Desk</div><div class="card-sub">Supports existing repeat customers with multiple leads/loans</div></div>' +
-              '<div style="min-width:220px;"><select onchange="fillExistingCustomer(this)"><option value="">-- Select Existing Customer (Optional) --</option>' +
-                uniqueCustomers.map(function(c) { return '<option value="' + escapeHtml(c.name) + '||' + escapeHtml(c.phone) + '">' + escapeHtml(c.name) + ' (' + escapeHtml(c.phone || "No Phone") + ')</option>'; }).join("") +
-              '</select></div>' +
-            '</div>' +
-            '<div class="grid-3">' +
-              '<div class="field"><label>Customer Name</label><input id="l_name" type="text" placeholder="Customer full name" oninput="updateCustomerDuplicateNotice()" /></div>' +
-              '<div class="field"><label>Phone Number</label><input id="l_phone" type="text" placeholder="10-digit mobile" oninput="updateCustomerDuplicateNotice()" /></div>' +
-              '<div class="field"><label>Loan Type (Auto-Routes Dept)</label><select id="l_type" onchange="onLeadLoanTypeChange()">' +
-                LOAN_TYPES.map(function(t) { return '<option value="' + escapeHtml(t.value) + '">' + escapeHtml(t.value) + ' -> ' + escapeHtml(t.dept) + '</option>'; }).join("") +
-              '</select></div>' +
-            '</div>' +
-            '<div id="dupNotice" style="margin-bottom:10px;"></div>' +
-            '<div class="grid-2">' +
-              '<div class="field"><label>Loan Amount (₹)</label><input id="l_amount" type="text" placeholder="e.g. 8,50,000" /></div>' +
-              '<div class="field"><label>Preferred Bank / Lender</label>' +
-                '<div class="inline-add"><select id="l_bank">' + bankOptionsHtml(defaultDept, "") + '</select></div>' +
-                '<div class="inline-add" style="margin-top:6px;"><input id="l_new_bank" type="text" placeholder="New bank/NBFC name..." /><button type="button" class="btn btn-sm" onclick="addCustomBank(deptFromLoanType(document.getElementById(\'l_type\').value), \'l_bank\', \'l_new_bank\')">+ Add Bank</button></div>' +
+            '<div id="tcLeadRouteSection">' +
+              '<hr style="border:none;border-top:1px solid var(--line);margin:14px 0;" />' +
+              '<div class="card-header">' +
+                '<div><div class="card-title">Route Lead to Sales &amp; Department Desk</div><div class="card-sub">Supports existing repeat customers with multiple leads/loans</div></div>' +
+                '<div style="min-width:220px;"><select onchange="fillExistingCustomer(this)"><option value="">-- Select Existing Customer (Optional) --</option>' +
+                  uniqueCustomers.map(function(c) { return '<option value="' + escapeHtml(c.name) + '||' + escapeHtml(c.phone) + '">' + escapeHtml(c.name) + ' (' + escapeHtml(c.phone || "No Phone") + ')</option>'; }).join("") +
+                '</select></div>' +
               '</div>' +
+              '<div class="grid-3">' +
+                '<div class="field"><label>Customer Name</label><input id="l_name" type="text" placeholder="Customer full name" oninput="updateCustomerDuplicateNotice()" /></div>' +
+                '<div class="field"><label>Phone Number</label><input id="l_phone" type="text" placeholder="10-digit mobile" oninput="updateCustomerDuplicateNotice()" /></div>' +
+                '<div class="field"><label>Loan Type (Auto-Routes Dept)</label><select id="l_type" onchange="onLeadLoanTypeChange()">' +
+                  LOAN_TYPES.map(function(t) { return '<option value="' + escapeHtml(t.value) + '">' + escapeHtml(t.value) + ' -> ' + escapeHtml(t.dept) + '</option>'; }).join("") +
+                '</select></div>' +
+              '</div>' +
+              '<div id="dupNotice" style="margin-bottom:10px;"></div>' +
+              '<div class="grid-2">' +
+                '<div class="field"><label>Loan Amount (₹)</label><input id="l_amount" type="text" placeholder="e.g. 8,50,000" /></div>' +
+                '<div class="field"><label>Preferred Bank / Lender</label>' +
+                  '<div class="inline-add"><select id="l_bank">' + bankOptionsHtml(defaultDept, "") + '</select></div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="field"><label>Telecaller Lead Remark</label><input id="l_remark" type="text" placeholder="Requirement, vehicle/property detail, or callback time" /></div>' +
             '</div>' +
-            '<div class="field"><label>Telecaller Lead Remark</label><input id="l_remark" type="text" placeholder="Requirement, vehicle/property detail, or callback time" /></div>' +
             '<button type="submit" class="btn btn-primary">Submit Report &amp; Route Lead</button>' +
           '</form>' +
         '</div>';
@@ -1072,7 +1119,6 @@
       const isOps = mode === "Operations";
       const isAdmin = mode === "Admin" && currentUser() && currentUser().role === "Admin";
       const bankId = isSales ? ("s_bank_" + lead.id) : ("o_bank_" + lead.id);
-      const newBankId = isSales ? ("s_newbank_" + lead.id) : ("o_newbank_" + lead.id);
 
       let roleBlock = "";
       if (isSales) {
@@ -1085,7 +1131,6 @@
             '</select></div>' +
             '<div class="field"><label>Target Bank / Lender (' + escapeHtml(lead.dept) + ')</label>' +
               '<select id="' + bankId + '">' + bankOptionsHtml(lead.dept, lead.bank) + '</select>' +
-              '<div class="inline-add" style="margin-top:6px;"><input id="' + newBankId + '" type="text" placeholder="Add new bank/NBFC..." /><button type="button" class="btn btn-sm" onclick="addCustomBank(\'' + escapeHtml(lead.dept) + '\', \'' + bankId + '\', \'' + newBankId + '\')">+ Add Bank</button></div>' +
             '</div>' +
           '</div>' +
           '<div class="checklist">' +
@@ -1096,8 +1141,8 @@
           '</div>' +
           '<div class="field"><label>Sales Field Remark</label><input id="s_rem_' + lead.id + '" type="text" value="' + escapeHtml(lead.salesRemark || "") + '" placeholder="Meeting feedback or document status" /></div>' +
           '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
-            '<button type="button" class="btn btn-primary btn-sm" onclick="updateSalesLead(\'' + lead.id + '\')">Save Sales Update</button>' +
-            '<button type="button" class="btn btn-success btn-sm" onclick="handOverDocsToOps(\'' + lead.id + '\')">Mark Docs Handed Over to Ops</button>' +
+            '<button type="button" class="btn btn-primary btn-sm" onclick="updateSalesLead(\'' + escapeJsAttr(lead.id) + '\')">Save Sales Update</button>' +
+            '<button type="button" class="btn btn-success btn-sm" onclick="handOverDocsToOps(\'' + escapeJsAttr(lead.id) + '\')">Mark Docs Handed Over to Ops</button>' +
           '</div>';
       } else if (isOps) {
         roleBlock =
@@ -1109,12 +1154,11 @@
             '</select></div>' +
             '<div class="field"><label>Bank / Lender (' + escapeHtml(lead.dept) + ')</label>' +
               '<select id="' + bankId + '">' + bankOptionsHtml(lead.dept, lead.bank) + '</select>' +
-              '<div class="inline-add" style="margin-top:6px;"><input id="' + newBankId + '" type="text" placeholder="Add new bank/NBFC..." /><button type="button" class="btn btn-sm" onclick="addCustomBank(\'' + escapeHtml(lead.dept) + '\', \'' + bankId + '\', \'' + newBankId + '\')">+ Add Bank</button></div>' +
             '</div>' +
             '<div class="field"><label>LAN / Application No.</label><input id="o_lan_' + lead.id + '" type="text" value="' + escapeHtml(lead.lan || "") + '" placeholder="Enter LAN number" /></div>' +
           '</div>' +
           '<div class="field"><label>Operations Remark / Query</label><input id="o_rem_' + lead.id + '" type="text" value="' + escapeHtml(lead.opsRemark || "") + '" placeholder="Login confirmation, bank query, sanction or disbursement note" /></div>' +
-          '<button type="button" class="btn btn-primary btn-sm" onclick="updateOpsLead(\'' + lead.id + '\')">Update Ops Stage</button>';
+          '<button type="button" class="btn btn-primary btn-sm" onclick="updateOpsLead(\'' + escapeJsAttr(lead.id) + '\')">Update Ops Stage</button>';
       } else if (mode === "Admin") {
         roleBlock = '<div class="lead-meta">Sales: <b>' + escapeHtml(lead.meetingStatus) + '</b> • Bank: <b>' + escapeHtml(lead.bank || "-") + '</b> • LAN: <b>' + escapeHtml(lead.lan || "-") + '</b> • Last By: <b>' + escapeHtml(lead.updatedBy || "-") + '</b></div>';
       }
@@ -1132,8 +1176,8 @@
             '</div>' +
             '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">' +
               '<span class="badge b-green">' + escapeHtml(lead.opsStage) + '</span>' +
-              '<button type="button" class="btn btn-sm" onclick="quickAddLeadForCustomer(\'' + escapeHtml(lead.id) + '\')">+ Add Another Lead</button>' +
-              (isAdmin ? '<button type="button" class="btn btn-danger-soft btn-sm" onclick="deleteLead(\'' + escapeHtml(lead.id) + '\')">Delete Lead</button>' : '') +
+              '<button type="button" class="btn btn-sm" onclick="quickAddLeadForCustomer(\'' + escapeJsAttr(lead.id) + '\')">+ Add Another Lead</button>' +
+              (isAdmin ? '<button type="button" class="btn btn-danger-soft btn-sm" onclick="deleteLead(\'' + escapeJsAttr(lead.id) + '\')">Delete Lead</button>' : '') +
             '</div>' +
           '</div>' +
           roleBlock +
@@ -1229,10 +1273,32 @@
           '<div class="table-wrap" style="margin-top:10px;"><table><thead><tr><th>Member / Desk</th><th>Role</th><th>PIN</th><th>Action</th></tr></thead><tbody>' +
             state.users.map(function(u) {
               return '<tr><td><b>' + escapeHtml(u.name) + '</b></td><td>' + escapeHtml(u.role) + '</td>' +
-                '<td><input id="pin_inp_' + u.id + '" type="text" value="' + escapeHtml(u.pin) + '" style="width:90px;padding:5px 8px;" /></td>' +
-                '<td><button type="button" class="btn btn-sm" onclick="savePinUpdate(\'' + u.id + '\')">Update PIN</button></td></tr>';
+                '<td><input id="pin_inp_' + u.id + '" type="password" value="' + escapeHtml(u.pin) + '" style="width:95px;padding:5px 8px;" /></td>' +
+                '<td><button type="button" class="btn btn-sm" onclick="savePinUpdate(\'' + escapeJsAttr(u.id) + '\')">Update PIN</button></td></tr>';
             }).join("") +
           '</tbody></table></div>' +
+        '</div>' +
+        '<div class="card">' +
+          '<div class="card-header"><div><div class="card-title">Bank / Lender List Management (Admin Only)</div><div class="card-sub">Add or remove banks/NBFCs across Car Loan, Secured, and Unsecured desks</div></div></div>' +
+          '<div class="grid-3">' +
+            '<div class="field"><label>Department</label><select id="adm_bank_dept"><option value="Car Loan">Car Loan</option><option value="Secured">Secured (HL / LAP)</option><option value="Unsecured">Unsecured (BL / PL)</option></select></div>' +
+            '<div class="field"><label>New Bank / Lender Name</label><input id="adm_bank_name" type="text" placeholder="e.g. Union Bank of India" /></div>' +
+            '<div class="field" style="justify-content:flex-end;"><label>&nbsp;</label><button type="button" class="btn btn-primary" onclick="adminAddBank()">+ Add Bank</button></div>' +
+          '</div>' +
+          '<div class="grid-3" style="margin-top:8px;">' +
+            ["Car Loan", "Secured", "Unsecured"].map(function(dept) {
+              const items = state.banks[dept] || [];
+              return '<div class="kpi-card"><div class="kpi-label">' + escapeHtml(dept) + ' (' + items.length + ')</div>' +
+                '<div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;max-height:210px;overflow-y:auto;">' +
+                  items.map(function(b) {
+                    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;background:#fff;padding:5px 8px;border-radius:8px;border:1px solid var(--line);font-size:12px;">' +
+                      '<span>' + escapeHtml(b) + '</span>' +
+                      '<button type="button" class="btn btn-danger-soft btn-sm" onclick="adminDeleteBank(\'' + escapeJsAttr(dept) + '\', \'' + escapeJsAttr(b) + '\')">Delete</button>' +
+                    '</div>';
+                  }).join("") +
+                '</div></div>';
+            }).join("") +
+          '</div>' +
         '</div>'
       );
     }
@@ -1240,6 +1306,7 @@
     function render() {
       renderSessionBar();
       const container = document.getElementById("mainApp");
+      if (!container) return;
       if (!currentUser()) {
         container.innerHTML = renderLoginScreen();
         return;
@@ -1262,7 +1329,6 @@
     window.loginWithPin = loginWithPin;
     window.logoutUser = logoutUser;
     window.switchTab = switchTab;
-    window.addCustomBank = addCustomBank;
     window.submitMorningReport = submitMorningReport;
     window.submitEveningAndLead = submitEveningAndLead;
     window.fillExistingCustomer = fillExistingCustomer;
@@ -1277,9 +1343,19 @@
     window.savePinUpdate = savePinUpdate;
     window.saveWebhook = saveWebhook;
     window.onLeadLoanTypeChange = onLeadLoanTypeChange;
+    window.toggleNoOffLeadMode = toggleNoOffLeadMode;
+    window.adminAddBank = adminAddBank;
+    window.adminDeleteBank = adminDeleteBank;
 
-    document.getElementById("liveClock").textContent =
-      new Date().toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+    const clockEl = document.getElementById("liveClock");
+    if (clockEl) {
+      clockEl.textContent = new Date().toLocaleDateString("en-IN", {
+        weekday: "short",
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+      });
+    }
 
     render();
   </script>
