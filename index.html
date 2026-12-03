@@ -310,7 +310,7 @@
   <div class="toast" id="toastBox"></div>
 
   <script>
-    const STORAGE_KEY = "wasurekha_team_tracker_v2";
+    const STORAGE_KEY = "wasurekha_team_tracker_v3";
 
     const DEFAULT_USERS = [
       { id: "md_nitin", name: "Nitin Sule (MD / Admin)", role: "Admin", dept: "All", pin: "9999" },
@@ -385,12 +385,12 @@
           { id: "m5", date: today, caller: "Saudagar", followups: 2, filesLogin: 2, meetings: 1, target: "Client visit & car loan login", submittedBy: "Saudagar" }
         ],
         eveningReports: [
-          { id: "e1", date: today, caller: "Sayali Thakare", totalCalls: 104, offCalls: 12, noResponse: 16, notInterested: 74, interested: 2, notes: "2 car loan enquiries", submittedBy: "Sayali Thakare" },
-          { id: "e2", date: today, caller: "Neha Paleja", totalCalls: 98, offCalls: 10, noResponse: 15, notInterested: 71, interested: 2, notes: "1 BL + 1 PL lead", submittedBy: "Neha Paleja" },
-          { id: "e3", date: today, caller: "Krushnai Dhote", totalCalls: 118, offCalls: 18, noResponse: 38, notInterested: 60, interested: 2, notes: "PL docs follow-up", submittedBy: "Krushnai Dhote" },
-          { id: "e4", date: today, caller: "Pragati Shirke", totalCalls: 106, offCalls: 14, noResponse: 24, notInterested: 66, interested: 2, notes: "HL/LAP & PL callbacks", submittedBy: "Pragati Shirke" },
-          { id: "e5", date: today, caller: "Saudagar", totalCalls: 102, offCalls: 11, noResponse: 14, notInterested: 76, interested: 1, notes: "Car loan client visit", submittedBy: "Saudagar" },
-          { id: "e6", date: today, caller: "Poonam Wankhade", totalCalls: 104, offCalls: 15, noResponse: 19, notInterested: 68, interested: 2, notes: "2 used car loan leads", submittedBy: "Poonam Wankhade" }
+          { id: "e1", date: today, caller: "Sayali Thakare", totalCalls: 104, offCalls: 12, noResponse: 16, notInterested: 74, interested: 2, noOffLead: false, notes: "2 car loan enquiries", submittedBy: "Sayali Thakare" },
+          { id: "e2", date: today, caller: "Neha Paleja", totalCalls: 98, offCalls: 10, noResponse: 15, notInterested: 71, interested: 2, noOffLead: false, notes: "1 BL + 1 PL lead", submittedBy: "Neha Paleja" },
+          { id: "e3", date: today, caller: "Krushnai Dhote", totalCalls: 118, offCalls: 18, noResponse: 38, notInterested: 60, interested: 2, noOffLead: false, notes: "PL docs follow-up", submittedBy: "Krushnai Dhote" },
+          { id: "e4", date: today, caller: "Pragati Shirke", totalCalls: 106, offCalls: 14, noResponse: 24, notInterested: 66, interested: 2, noOffLead: false, notes: "HL/LAP & PL callbacks", submittedBy: "Pragati Shirke" },
+          { id: "e5", date: today, caller: "Saudagar", totalCalls: 102, offCalls: 11, noResponse: 14, notInterested: 76, interested: 1, noOffLead: false, notes: "Car loan client visit", submittedBy: "Saudagar" },
+          { id: "e6", date: today, caller: "Poonam Wankhade", totalCalls: 104, offCalls: 15, noResponse: 19, notInterested: 68, interested: 2, noOffLead: false, notes: "2 used car loan leads", submittedBy: "Poonam Wankhade" }
         ],
         leads: [
           {
