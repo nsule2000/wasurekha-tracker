@@ -602,6 +602,118 @@
         .replace(/'/g, "\\'");
     }
 
+    function createLeadRecord(payload) {
+      const custName = (payload.customerName || "").trim();
+      if (!custName) {
+        showToast("Please enter Customer Name to add a lead");
+        return false;
+      }
+      const u = currentUser();
+      const caller = (payload.caller || (u ? u.name : "Telecaller")).trim();
+      const custPhone = (payload.phone || "").trim();
+      const loanType = payload.loanType || LOAN_TYPES[0].value;
+      const dept = deptFromLoanType(loanType);
+      const amount = (payload.amount || "0").trim() || "0";
+      const bank = payload.bank || ((state.banks[dept] && state.banks[dept][0]) || "");
+      const remark = (payload.remark || "").trim();
+      const priorCount = getCustomerLeadCount(custName, custPhone);
+      const leadLabel = priorCount > 0
+        ? "Additional lead (#" + (priorCount + 1) + ") for " + custName
+        : "Lead";
+
+      const newLead = {
+        id: "LD-" + Math.floor(1000 + Math.random() * 9000),
+        customerName: custName,
+        phone: custPhone,
+        loanType: loanType,
+        dept: dept,
+        amount: amount,
+        caller: caller,
+        bank: bank,
+        lan: "",
+        meetingStatus: "Pending",
+        docs: { kyc: false, bank: false, income: false, asset: false },
+        salesRemark: remark,
+        opsStage: "New Lead",
+        opsRemark: "",
+        updatedBy: u ? u.name : caller,
+        activities: [
+          {
+            time: nowStamp(),
+            text: leadLabel + " created by " + (u ? u.name : caller) + " -> Routed to Sales & " + dept + " Ops"
+          }
+        ]
+      };
+      state.leads.unshift(newLead);
+      return newLead;
+    }
+
+    function submitDirectLead(prefix) {
+      const u = currentUser();
+      const nameEl = document.getElementById(prefix + "_name");
+      const phoneEl = document.getElementById(prefix + "_phone");
+      const typeEl = document.getElementById(prefix + "_type");
+      const amtEl = document.getElementById(prefix + "_amount");
+      const bankEl = document.getElementById(prefix + "_bank");
+      const remEl = document.getElementById(prefix + "_remark");
+      const callerEl = document.getElementById(prefix + "_caller");
+
+      const caller = callerEl ? callerEl.value : (u && u.role === "Telecaller" ? u.name : "Sales / Admin");
+      const created = createLeadRecord({
+        customerName: nameEl ? nameEl.value : "",
+        phone: phoneEl ? phoneEl.value : "",
+        loanType: typeEl ? typeEl.value : LOAN_TYPES[0].value,
+        amount: amtEl ? amtEl.value : "0",
+        bank: bankEl ? bankEl.value : "",
+        remark: remEl ? remEl.value : "",
+        caller: caller
+      });
+      if (!created) return;
+      saveState(true);
+      render();
+      showToast("Lead " + created.id + " added for " + created.customerName);
+    }
+
+    function onDirectLoanTypeChange(typeId, bankId) {
+      const t = document.getElementById(typeId);
+      const b = document.getElementById(bankId);
+      if (!t || !b) return;
+      b.innerHTML = bankOptionsHtml(deptFromLoanType(t.value), "");
+    }
+
+    function renderQuickAddLeadBox(prefix, defaultCaller) {
+      const defaultLoanType = LOAN_TYPES[0].value;
+      const defaultDept = deptFromLoanType(defaultLoanType);
+      const callers = state.users.filter(function(x) { return x.role === "Telecaller"; });
+      const u = currentUser();
+      const lockCaller = u && u.role === "Telecaller";
+
+      return (
+        '<div class="card" style="background:var(--surface-2);">' +
+          '<div class="card-header"><div><div class="card-title">+ Add New Lead</div><div class="card-sub">Create a new lead directly and route to Sales + Department Operations</div></div></div>' +
+          '<div class="grid-3">' +
+            '<div class="field"><label>Customer Name *</label><input id="' + prefix + '_name" type="text" placeholder="Enter customer name" /></div>' +
+            '<div class="field"><label>Phone Number</label><input id="' + prefix + '_phone" type="text" placeholder="10-digit mobile" /></div>' +
+            '<div class="field"><label>Loan Type (Auto-Routes Dept)</label><select id="' + prefix + '_type" onchange="onDirectLoanTypeChange('' + prefix + '_type', '' + prefix + '_bank')">' +
+              LOAN_TYPES.map(function(t) { return '<option value="' + escapeHtml(t.value) + '">' + escapeHtml(t.value) + ' -> ' + escapeHtml(t.dept) + '</option>'; }).join("") +
+            '</select></div>' +
+          '</div>' +
+          '<div class="grid-3">' +
+            '<div class="field"><label>Loan Amount (₹)</label><input id="' + prefix + '_amount" type="text" placeholder="e.g. 8,50,000" /></div>' +
+            '<div class="field"><label>Preferred Bank / Lender</label><select id="' + prefix + '_bank">' + bankOptionsHtml(defaultDept, "") + '</select></div>' +
+            '<div class="field"><label>Telecaller / Source</label><select id="' + prefix + '_caller" ' + (lockCaller ? "disabled" : "") + '>' +
+              callers.map(function(x) {
+                const sel = (lockCaller ? u.name : (defaultCaller || "Sayali Thakare")) === x.name;
+                return '<option value="' + escapeHtml(x.name) + '" ' + (sel ? "selected" : "") + '>' + escapeHtml(x.name) + '</option>';
+              }).join("") +
+            '</select></div>' +
+          '</div>' +
+          '<div class="field"><label>Lead Remark</label><input id="' + prefix + '_remark" type="text" placeholder="Requirement, vehicle/property detail, or note" /></div>' +
+          '<button type="button" class="btn btn-primary" onclick="submitDirectLead('' + prefix + '')">+ Add Lead Now</button>' +
+        '</div>'
+      );
+    }
+
     function submitMorningReport(e) {
       e.preventDefault();
       const u = currentUser();
@@ -656,36 +768,18 @@
       const remark = document.getElementById("l_remark") ? document.getElementById("l_remark").value.trim() : "";
 
       if (!noOffLead && custName) {
-        const dept = deptFromLoanType(loanType);
-        const priorCount = getCustomerLeadCount(custName, custPhone);
-        const leadLabel = priorCount > 0
-          ? "Additional lead (#" + (priorCount + 1) + ") for " + custName
-          : "Lead";
-        const newLead = {
-          id: "LD-" + Math.floor(1000 + Math.random() * 9000),
+        const created = createLeadRecord({
           customerName: custName,
           phone: custPhone,
           loanType: loanType,
-          dept: dept,
           amount: amount,
-          caller: caller,
           bank: bank,
-          lan: "",
-          meetingStatus: "Pending",
-          docs: { kyc: false, bank: false, income: false, asset: false },
-          salesRemark: remark,
-          opsStage: "New Lead",
-          opsRemark: "",
-          updatedBy: u ? u.name : caller,
-          activities: [
-            {
-              time: nowStamp(),
-              text: leadLabel + " created by " + caller + " -> Routed to Sales & " + dept + " Ops"
-            }
-          ]
-        };
-        state.leads.unshift(newLead);
-        showToast("Evening report saved & lead routed to Sales + " + dept);
+          remark: remark,
+          caller: caller
+        });
+        if (created) {
+          showToast("Evening report saved & lead routed to Sales + " + created.dept);
+        }
       } else {
         showToast(noOffLead ? "Evening report saved (No Off Lead today)" : "Evening call report saved");
       }
@@ -1193,6 +1287,7 @@
     function renderSalesView() {
       const filtered = state.leads.filter(matchesSearch);
       return (
+        renderQuickAddLeadBox("sl_lead", "Sayali Thakare") +
         '<div class="card">' +
           '<div class="card-header"><div><div class="card-title">Sales Queue &amp; Document Handover</div><div class="card-sub">Update meetings, document checklists, and hand over to Operations</div></div></div>' +
           '<div class="search-row"><input type="text" value="' + escapeHtml(state.searchQuery) + '" placeholder="Search by customer name, phone, LAN, bank, or stage..." oninput="state.searchQuery=this.value;render();" /></div>' +
@@ -1261,6 +1356,7 @@
                 '<td>' + calls + '</td><td>' + ints + '</td></tr>';
             }).join("") +
           '</tbody></table></div>' +
+          renderQuickAddLeadBox("adm_lead", "Sayali Thakare") +
           '<div class="card-title" style="margin-bottom:8px;">All Leads &amp; Files Search</div>' +
           '<div class="search-row"><input type="text" value="' + escapeHtml(state.searchQuery) + '" placeholder="Search customer, phone, LAN, bank, caller, or stage..." oninput="state.searchQuery=this.value;render();" /></div>' +
           filteredLeads.map(function(l) { return renderLeadCard(l, "Admin"); }).join("") +
@@ -1346,6 +1442,8 @@
     window.toggleNoOffLeadMode = toggleNoOffLeadMode;
     window.adminAddBank = adminAddBank;
     window.adminDeleteBank = adminDeleteBank;
+    window.submitDirectLead = submitDirectLead;
+    window.onDirectLoanTypeChange = onDirectLoanTypeChange;
 
     const clockEl = document.getElementById("liveClock");
     if (clockEl) {
