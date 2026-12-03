@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WASUREKHA Team Tracker — Interactive Mobile Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+    }
+    /* Hide scrollbars cleanly inside horizontal pills */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start py-0 sm:py-6 px-0 sm:px-4 text-slate-800">
+
+  <!-- Toast / Message Box (No alert() used) -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-sm w-[92%] px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white transition-all duration-300 flex items-center justify-between gap-3">
+    <span id="toast-msg"></span>
+    <button onclick="hideToast()" class="text-white/80 hover:text-white font-bold text-base leading-none">&times;</button>
+  </div>
+
+  <!-- Mobile App Shell -->
+  <div class="w-full max-w-md bg-white sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col min-h-screen sm:min-h-[820px]">
+
+    <!-- App Top Header -->
+    <header class="bg-[#1e3a5f] text-white px-4 pt-4 pb-3 shadow-md">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider text-sky-200 font-semibold">Wasurekha Property & Loans</span>
+          <h1 class="text-lg font-bold tracking-tight flex items-center gap-2">
+            WASUREKHA Team Tracker
+          </h1>
+        </div>
+        <div class="text-right">
+          <span class="inline-block bg-white/15 text-xs px-2.5 py-1 rounded-full font-medium">03 Dec 2026</span>
+        </div>
+      </div>
+
+      <!-- Role Switcher Tabs -->
+      <div class="grid grid-cols-4 gap-1.5 bg-[#152a45] p-1 rounded-xl text-xs font-semibold">
+        <button type="button" onclick="window.switchRole('telecaller')" id="role-btn-telecaller" class="role-btn py-2 px-1 rounded-lg transition text-center bg-white text-[#1e3a5f] shadow-sm">
+          Telecaller
+        </button>
+        <button type="button" onclick="window.switchRole('sales')" id="role-btn-sales" class="role-btn py-2 px-1 rounded-lg transition text-center text-sky-100 hover:bg-white/10">
+          Sales
+        </button>
+        <button type="button" onclick="window.switchRole('operations')" id="role-btn-operations" class="role-btn py-2 px-1 rounded-lg transition text-center text-sky-100 hover:bg-white/10">
+          Operations
+        </button>
+        <button type="button" onclick="window.switchRole('admin')" id="role-btn-admin" class="role-btn py-2 px-1 rounded-lg transition text-center text-sky-100 hover:bg-white/10">
+          Admin / MD
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Screen Body -->
+    <main id="app-content" class="flex-1 p-4 space-y-4 overflow-y-auto bg-slate-50">
+      <!-- Dynamic role content rendered here -->
+    </main>
+
+    <!-- Bottom App Status Bar -->
+    <footer class="bg-white border-t border-slate-200 px-4 py-2.5 text-[11px] text-slate-500 flex items-center justify-between">
+      <span>Live Interactive Prototype</span>
+      <span id="live-counter" class="font-semibold text-[#1e3a5f]">Loading pipeline...</span>
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // INITIAL PRE-SEEDED STATE (Based on Wasurekha Dec 1–3, 2026 Logs)
+    // =========================================================================
+    const TEAM_CALLERS = [
+      "Sayali Thakare",
+      "Neha Paleja",
+      "Krushnai Dhote",
+      "Pragati Shirke",
+      "Saudagar",
+      "Poonam Wankhade"
+    ];
+
+    const LOAN_PRODUCTS = [
+      "Car Loan",
+      "Car BT Top-up / Refinance",
+      "Home Loan (HL)",
+      "Loan Against Property (LAP)",
+      "Personal Loan (PL)",
+      "Business Loan (BL)"
+    ];
+
+    // Auto-Routing Helper: Maps Loan Product -> Operations Department Desk
+    function getDepartmentForProduct(product) {
+      if (product === "Home Loan (HL)" || product === "Loan Against Property (LAP)") {
+        return "Secured (HL/LAP)";
+      }
+      if (product === "Personal Loan (PL)" || product === "Business Loan (BL)") {
+        return "Unsecured (BL/PL)";
+      }
+      return "Car Loan";
+    }
+
+    const OPS_DEPARTMENTS = [
+      { id: "Secured (HL/LAP)", label: "Secured (HL/LAP)" },
+      { id: "Unsecured (BL/PL)", label: "Unsecured (BL/PL)" },
+      { id: "Car Loan", label: "Car Loan" }
+    ];
+
+    const LENDERS = [
+      "HDFC Bank",
+      "Canara Bank",
+      "Piramal Finance",
+      "AU Small Finance Bank",
+      "State Bank of India (SBI)",
+      "Axis Bank"
+    ];
+
+    const OPS_STAGES = [
+      "Docs Received",
+      "Logged In",
+      "Query / Hold",
+      "PD / Valuation",
+      "Sanctioned",
+      "Disbursed"
+    ];
+
+    const STORAGE_KEY = "wasurekha_team_tracker_v2";
+
+    function getDefaultState() {
+      return {
+        activeRole: "telecaller",
+        telecallerTab: "evening", // Open directly on Evening / Lead Routing or switch anytime
+        selectedCaller: "Sayali Thakare",
+        salesFilter: "ALL",
+        opsDepartmentTab: "Car Loan",
+
+        // Morning commitments submitted for Dec 3, 2026
+        morningCommitments: [
+          {
+            id: "mc-1",
+            date: "03/12/2026",
+            caller: "Sayali Thakare",
+            followups: 1,
+            product: "Car Loan",
+            filesCount: 1,
+            meetingsCount: 0,
+            meetingDetails: "-",
+            goal: "Follow up yesterday interested Car Loan lead & complete 105 calls",
+            submittedAt: "10:33 AM"
+          },
+          {
+            id: "mc-2",
+            date: "03/12/2026",
+            caller: "Neha Paleja",
+            followups: 1,
+            product: "Car Loan",
+            filesCount: 1,
+            meetingsCount: 0,
+            meetingDetails: "-",
+            goal: "Collect KYC & bank statement for 1 Car Loan file",
+            submittedAt: "10:33 AM"
+          },
+          {
+            id: "mc-3",
+            date: "03/12/2026",
+            caller: "Krushnai Dhote",
+            followups: 2,
+            product: "Home Loan (HL)",
+            filesCount: 2,
+            meetingsCount: 1,
+            meetingDetails: "Amit Verma - 4:30 PM (HL Property)",
+            goal: "Attend 4:30 PM meeting and log in 1 Home Loan file",
+            submittedAt: "10:40 AM"
+          },
+          {
+            id: "mc-4",
+            date: "03/12/2026",
+            caller: "Pragati Shirke",
+            followups: 1,
+            product: "Car Loan",
+            filesCount: 0,
+            meetingsCount: 0,
+            meetingDetails: "-",
+            goal: "105 outbound calls & convert 1 interested prospect",
+            submittedAt: "10:45 AM"
+          },
+          {
+            id: "mc-5",
+            date: "03/12/2026",
+            caller: "Saudagar",
+            followups: 2,
+            product: "Personal Loan (PL)",
+            filesCount: 1,
+            meetingsCount: 0,
+            meetingDetails: "-",
+            goal: "120 calls & collect salary slips for 1 PL case",
+            submittedAt: "11:22 AM"
+          }
+        ],
+
+        // Evening call logs
+        eveningReports: [
+          {
+            id: "er-1",
+            date: "02/12/2026",
+            caller: "Krushnai Dhote",
+            totalCalls: 86,
+            offCalls: 11,
+            noResponse: 10,
+            notInterested: 64,
+            interested: 1,
+            submittedAt: "07:06 PM"
+          },
+          {
+            id: "er-2",
+            date: "02/12/2026",
+            caller: "Sayali Thakare",
+            totalCalls: 96,
+            offCalls: 13,
+            noResponse: 12,
+            notInterested: 70,
+            interested: 1,
+            submittedAt: "07:06 PM"
+          },
+          {
+            id: "er-3",
+            date: "02/12/2026",
+            caller: "Neha Paleja",
+            totalCalls: 115,
+            offCalls: 12,
+            noResponse: 20,
+            notInterested: 82,
+            interested: 1,
+            submittedAt: "07:06 PM"
+          },
+          {
+            id: "er-4",
+            date: "02/12/2026",
+            caller: "Pragati Shirke",
+            totalCalls: 105,
+            offCalls: 18,
+            noResponse: 26,
+            notInterested: 60,
+            interested: 1,
+            submittedAt: "07:06 PM"
+          },
+          {
+            id: "er-5",
+            date: "02/12/2026",
+            caller: "Poonam Wankhade",
+            totalCalls: 110,
+            offCalls: 30,
+            noResponse: 20,
+            notInterested: 57,
+            interested: 3,
+            submittedAt: "07:06 PM"
+          },
+          {
+            id: "er-6",
+            date: "02/12/2026",
+            caller: "Saudagar",
+            totalCalls: 120,
+            offCalls: 30,
+            noResponse: 55,
+            notInterested: 33,
+            interested: 2,
+            submittedAt: "07:17 PM"
+          }
+        ],
+
+        // Auto-Routed Pipeline Leads (Simultaneously visible to Sales + Department Operations)
+        leads: [
+          {
+            id: "LD-101",
+            customerName: "Ramesh Deshmukh",
+            phone: "9823011223",
+            product: "Car Loan",
+            department: "Car Loan",
+            amount: "₹7,50,000",
+            telecaller: "Krushnai Dhote",
+            nextFollowup: "03/12/2026",
+            salesStatus: "Meeting Done",
+            docsHandedOver: true,
+            docs: ["KYC", "Bank Statement", "RC / Property Docs"],
+            salesRemarks: "Customer met at showroom; RC copy & 6m bank statement verified.",
+            lender: "HDFC Bank",
+            opsStage: "Logged In",
+            lanNumber: "HDFC-CL-88412",
+            opsRemarks: "Login completed; FI verification scheduled today.",
+            timeline: [
+              "10:45 AM • Telecaller (Krushnai) routed Car Loan lead to Sales & Car Loan Ops Desk",
+              "01:30 PM • Sales marked Meeting Done & handed over KYC + Bank + RC docs",
+              "03:15 PM • Car Loan Ops logged file in HDFC Bank (LAN: HDFC-CL-88412)"
+            ]
+          },
+          {
+            id: "LD-102",
+            customerName: "Sunil Patil",
+            phone: "9765400981",
+            product: "Car BT Top-up / Refinance",
+            department: "Car Loan",
+            amount: "₹5,20,000",
+            telecaller: "Sayali Thakare",
+            nextFollowup: "03/12/2026",
+            salesStatus: "Docs Pending",
+            docsHandedOver: false,
+            docs: ["KYC", "RC / Property Docs"],
+            salesRemarks: "Foreclosure letter & 6-month bank statement promised by 5 PM.",
+            lender: "AU Small Finance Bank",
+            opsStage: "Docs Received",
+            lanNumber: "",
+            opsRemarks: "Awaiting bank statement from Sales for login.",
+            timeline: [
+              "11:10 AM • Telecaller (Sayali) routed Car BT Top-up lead to Sales & Car Loan Ops Desk",
+              "02:00 PM • Sales collected KYC & RC copy; bank statement pending"
+            ]
+          },
+          {
+            id: "LD-103",
+            customerName: "Neha Joshi",
+            phone: "9422198765",
+            product: "Personal Loan (PL)",
+            department: "Unsecured (BL/PL)",
+            amount: "₹4,00,000",
+            telecaller: "Saudagar",
+            nextFollowup: "04/12/2026",
+            salesStatus: "Meeting Scheduled",
+            docsHandedOver: false,
+            docs: ["KYC", "Income Docs"],
+            salesRemarks: "Salaried profile (₹58k/mo); 3-month salary slips received on WhatsApp.",
+            lender: "Piramal Finance",
+            opsStage: "Docs Received",
+            lanNumber: "",
+            opsRemarks: "CIBIL check initiated on Unsecured BL/PL Desk.",
+            timeline: [
+              "11:40 AM • Telecaller (Saudagar) routed PL lead to Sales & Unsecured (BL/PL) Ops Desk",
+              "04:10 PM • Sales uploaded KYC & Salary Slips"
+            ]
+          },
+          {
+            id: "LD-104",
+            customerName: "Amit Verma",
+            phone: "9552044312",
+            product: "Home Loan (HL)",
+            department: "Secured (HL/LAP)",
+            amount: "₹28,00,000",
+            telecaller: "Neha Paleja",
+            nextFollowup: "03/12/2026",
+            salesStatus: "Meeting Done",
+            docsHandedOver: true,
+            docs: ["KYC", "Bank Statement", "Income Docs", "RC / Property Docs"],
+            salesRemarks: "All property chain papers & ITRs handed over to Secured Ops.",
+            lender: "Canara Bank",
+            opsStage: "Sanctioned",
+            lanNumber: "CNRB-HL-2026-419",
+            opsRemarks: "Sanction letter issued; legal/technical clear.",
+            timeline: [
+              "10:50 AM • Telecaller (Neha) routed Home Loan lead to Sales & Secured (HL/LAP) Ops Desk",
+              "02:45 PM • Sales completed visit & handed over full property docket",
+              "05:30 PM • Secured Ops updated stage to Sanctioned (Canara Bank)"
+            ]
+          },
+          {
+            id: "LD-105",
+            customerName: "Rajeshwari Traders",
+            phone: "9822567810",
+            product: "Business Loan (BL)",
+            department: "Unsecured (BL/PL)",
+            amount: "₹12,00,000",
+            telecaller: "Poonam Wankhade",
+            nextFollowup: "04/12/2026",
+            salesStatus: "Meeting Done",
+            docsHandedOver: true,
+            docs: ["KYC", "Bank Statement", "Income Docs"],
+            salesRemarks: "GST returns & 1-year current account statement collected.",
+            lender: "Axis Bank",
+            opsStage: "Query / Hold",
+            lanNumber: "AXIS-BL-99201",
+            opsRemarks: "Query: Latest GSTR-3B acknowledgment needed from customer.",
+            timeline: [
+              "11:15 AM • Telecaller (Poonam) routed Business Loan to Sales & Unsecured (BL/PL) Desk",
+              "03:00 PM • Unsecured Ops raised GSTR-3B query (visible to Sales)"
+            ]
+          }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.leads)) {
+            return parsed;
+          }
+        }
+      } catch (err) {
+        console.warn("Storage read fallback:", err);
+      }
+      return getDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn("Storage write error:", err);
+      }
+    }
+
+    function resetDemoData() {
+      state = getDefaultState();
+      saveState();
+      showToast("Demo data reset ho gaya (Sabhi 3 departments sync hain).", "success");
+      render();
+    }
+
+    let state = loadState();
+
+    // =========================================================================
+    // TOAST & NAVIGATION HELPERS
+    // =========================================================================
+    let toastTimer = null;
+
+    function showToast(message, type = "info") {
+      const toast = document.getElementById("toast");
+      const msgEl = document.getElementById("toast-msg");
+      if (!toast || !msgEl) return;
+
+      msgEl.textContent = message;
+      toast.classList.remove("hidden", "bg-emerald-600", "bg-rose-600", "bg-amber-600", "bg-slate-800");
+      if (type === "success") toast.classList.add("bg-emerald-600");
+      else if (type === "error") toast.classList.add("bg-rose-600");
+      else if (type === "warning") toast.classList.add("bg-amber-600");
+      else toast.classList.add("bg-slate-800");
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => hideToast(), 3800);
+    }
+
+    function hideToast() {
+      const toast = document.getElementById("toast");
+      if (toast) toast.classList.add("hidden");
+    }
+
+    function switchRole(role) {
+      state.activeRole = role;
+      saveState();
+      render();
+    }
+
+    function updateFooterCounter() {
+      const securedCount = state.leads.filter(l => l.department === "Secured (HL/LAP)").length;
+      const unsecuredCount = state.leads.filter(l => l.department === "Unsecured (BL/PL)").length;
+      const carCount = state.leads.filter(l => l.department === "Car Loan").length;
+      const counterEl = document.getElementById("live-counter");
+      if (counterEl) {
+        counterEl.textContent = `HL/LAP: ${securedCount} • BL/PL: ${unsecuredCount} • Car: ${carCount}`;
+      }
+    }
+
+    function getDeptBadgeClass(dept) {
+      if (dept === "Secured (HL/LAP)") return "bg-indigo-100 text-indigo-800 border-indigo-200";
+      if (dept === "Unsecured (BL/PL)") return "bg-purple-100 text-purple-800 border-purple-200";
+      return "bg-sky-100 text-sky-800 border-sky-200";
+    }
+
+    // =========================================================================
+    // ROLE 1: TELECALLER RENDER & FORM HANDLERS
+    // =========================================================================
+    function setTelecallerTab(tab) {
+      state.telecallerTab = tab;
+      saveState();
+      render();
+    }
+
+    function selectCaller(callerName) {
+      state.selectedCaller = callerName;
+      saveState();
+      render();
+    }
+
+    function renderTelecaller() {
+      const existingMorning = state.morningCommitments.find(
+        m => m.date === "03/12/2026" && m.caller === state.selectedCaller
+      );
+      const existingEvening = state.eveningReports.find(
+        e => e.date === "03/12/2026" && e.caller === state.selectedCaller
+      );
+
+      return `
+        <!-- Caller Profile & Shift Selector -->
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Logged-in Telecaller</label>
+              <select onchange="selectCaller(this.value)" class="mt-0.5 text-sm font-bold text-[#1e3a5f] bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 focus:outline-none">
+                ${TEAM_CALLERS.map(c => `<option value="${c}" ${state.selectedCaller === c ? "selected" : ""}>${c}</option>`).join("")}
+              </select>
+            </div>
+            <div class="text-right space-y-1">
+              <span class="block text-[10px] font-bold px-2 py-0.5 rounded-md ${existingMorning ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">
+                AM: ${existingMorning ? "Submitted ✓" : "Pending"}
+              </span>
+              <span class="block text-[10px] font-bold px-2 py-0.5 rounded-md ${existingEvening ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}">
+                PM: ${existingEvening ? "Submitted ✓" : "Due 7:00 PM"}
+              </span>
+            </div>
+          </div>
+
+          <!-- Morning / Evening Switcher -->
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+            <button type="button" onclick="setTelecallerTab('morning')" class="py-2 rounded-lg transition ${
+              state.telecallerTab === "morning" ? "bg-white text-[#1e3a5f] shadow-sm" : "text-slate-600 hover:text-slate-900"
+            }">
+              Morning (10:30 AM)
+            </button>
+            <button type="button" onclick="setTelecallerTab('evening')" class="py-2 rounded-lg transition ${
+              state.telecallerTab === "evening" ? "bg-white text-emerald-700 shadow-sm" : "text-slate-600 hover:text-slate-900"
+            }">
+              Evening & Lead Route
+            </button>
+          </div>
+        </div>
+
+        ${state.telecallerTab === "morning" ? renderMorningForm(existingMorning) : renderEveningForm(existingEvening)}
+      `;
+    }
+
+    function renderMorningForm(existing) {
+      return `
+        <form onsubmit="handleMorningSubmit(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800">Morning Commitment (03/12/2026)</h2>
+            <span class="text-[11px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">No Copy-Paste</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Follow-ups Committed</label>
+              <input type="number" id="mc-followups" min="0" value="${existing ? existing.followups : 1}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Files to Login/Process</label>
+              <input type="number" id="mc-files" min="0" value="${existing ? existing.filesCount : 1}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Primary Loan Product</label>
+            <select id="mc-product" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold bg-white">
+              ${LOAN_PRODUCTS.map(p => `<option value="${p}" ${existing && existing.product === p ? "selected" : ""}>${p}</option>`).join("")}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Meetings</label>
+              <input type="number" id="mc-meetings" min="0" value="${existing ? existing.meetingsCount : 0}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold" />
+            </div>
+            <div class="col-span-2">
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Meeting Customer & Time</label>
+              <input type="text" id="mc-meeting-details" value="${existing && existing.meetingDetails !== '-' ? existing.meetingDetails : ''}" placeholder="e.g., Rohan Kale - 4:00 PM" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Specific Action Goal for Today *</label>
+            <textarea id="mc-goal" rows="2" placeholder="e.g., 105 outbound calls & collect KYC for 1 Car Loan file" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">${existing ? existing.goal : ""}</textarea>
+          </div>
+
+          <button type="submit" class="w-full bg-[#1e3a5f] hover:bg-[#152a45] text-white font-semibold py-2.5 rounded-xl text-xs shadow-sm transition">
+            Save Morning Commitment
+          </button>
+        </form>
+      `;
+    }
+
+    function handleMorningSubmit(e) {
+      e.preventDefault();
+      const followups = parseInt(document.getElementById("mc-followups").value, 10) || 0;
+      const filesCount = parseInt(document.getElementById("mc-files").value, 10) || 0;
+      const product = document.getElementById("mc-product").value;
+      const meetingsCount = parseInt(document.getElementById("mc-meetings").value, 10) || 0;
+      const meetingDetails = document.getElementById("mc-meeting-details").value.trim() || "-";
+      const goal = document.getElementById("mc-goal").value.trim();
+
+      const blocked = ["i will do my best", "i will do my 100%", "i try my best", "today i will achieve my target"];
+      if (goal.length < 12 || blocked.includes(goal.toLowerCase())) {
+        showToast("Generic line blocked! Aaj ka specific action goal likhein.", "error");
+        return;
+      }
+
+      const idx = state.morningCommitments.findIndex(
+        m => m.date === "03/12/2026" && m.caller === state.selectedCaller
+      );
+      const entry = {
+        id: idx >= 0 ? state.morningCommitments[idx].id : "mc-" + Date.now(),
+        date: "03/12/2026",
+        caller: state.selectedCaller,
+        followups,
+        product,
+        filesCount,
+        meetingsCount,
+        meetingDetails,
+        goal,
+        submittedAt: "10:42 AM"
+      };
+
+      if (idx >= 0) state.morningCommitments[idx] = entry;
+      else state.morningCommitments.push(entry);
+
+      saveState();
+      showToast(`Morning Commitment saved for ${state.selectedCaller}!`, "success");
+      render();
+    }
+
+    function toggleInterestedLeadBox() {
+      const count = parseInt(document.getElementById("er-interested").value, 10) || 0;
+      const box = document.getElementById("interested-lead-box");
+      if (box) {
+        box.style.display = count > 0 ? "block" : "none";
+      }
+    }
+
+    function renderEveningForm(existing) {
+      return `
+        <form onsubmit="handleEveningSubmit(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800">Evening Call Report (03/12/2026)</h2>
+            <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Auto-Route Enabled</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Total Calls</label>
+              <input type="number" id="er-total" min="0" value="${existing ? existing.totalCalls : 105}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Off Calls</label>
+              <input type="number" id="er-off" min="0" value="${existing ? existing.offCalls : 12}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">No Response</label>
+              <input type="number" id="er-noresp" min="0" value="${existing ? existing.noResponse : 22}" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Not Interested</label>
+              <input type="number" id="er-notint" min="0" value="${existing ? existing.notInterested : 70}" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-emerald-700 mb-1">Interested *</label>
+              <input type="number" id="er-interested" min="0" oninput="toggleInterestedLeadBox()" value="${existing ? existing.interested : 1}" class="w-full rounded-xl border-2 border-emerald-400 bg-emerald-50/40 px-2.5 py-2 text-xs font-bold text-emerald-900" />
+            </div>
+          </div>
+
+          <!-- Mandatory Interested Lead Sub-Form (Shown when Interested > 0) -->
+          <div id="interested-lead-box" class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-emerald-900">Interested Lead — Auto-Routing</span>
+              <span id="routing-preview-badge" class="text-[10px] font-bold bg-[#1e3a5f] text-white px-2.5 py-0.5 rounded-full">
+                Sales + Car Loan Ops
+              </span>
+            </div>
+            <p class="text-[11px] text-emerald-800 leading-snug">
+              Submit karte hi yeh lead <b>Sales Team</b> aur <b>selected Department Operations Desk</b> dono par live dikhegi.
+            </p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <input type="text" id="lead-name" placeholder="Customer Name *" value="Vikram Shinde" class="rounded-xl border border-emerald-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              <input type="tel" id="lead-phone" placeholder="10-Digit Phone *" maxlength="10" value="9890123456" class="rounded-xl border border-emerald-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <select id="lead-product" onchange="updateRoutingPreview()" class="rounded-xl border border-emerald-300 bg-white px-2.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                ${LOAN_PRODUCTS.map(p => `<option value="${p}">${p}</option>`).join("")}
+              </select>
+              <input type="text" id="lead-amount" placeholder="Expected Amount (e.g. ₹8,50,000)" value="₹8,50,000" class="rounded-xl border border-emerald-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 items-center">
+              <div>
+                <label class="block text-[10px] font-semibold text-emerald-900 mb-0.5">Next Follow-up Date</label>
+                <input type="text" id="lead-followup" value="04/12/2026" class="w-full rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+              <div class="pt-3.5 text-right">
+                <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800">
+                  ✓ Dual Sync Active
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl text-sm shadow-md transition">
+            Submit & Auto-Route to Sales + Dept Ops
+          </button>
+        </form>
+      `;
+    }
+
+    function updateRoutingPreview() {
+      const prodEl = document.getElementById("lead-product");
+      const badgeEl = document.getElementById("routing-preview-badge");
+      if (prodEl && badgeEl) {
+        const dept = getDepartmentForProduct(prodEl.value);
+        badgeEl.textContent = `Sales + ${dept} Ops`;
+      }
+    }
+
+    function handleEveningSubmit(e) {
+      e.preventDefault();
+      const totalCalls = parseInt(document.getElementById("er-total").value, 10) || 0;
+      const offCalls = parseInt(document.getElementById("er-off").value, 10) || 0;
+      const noResponse = parseInt(document.getElementById("er-noresp").value, 10) || 0;
+      const notInterested = parseInt(document.getElementById("er-notint").value, 10) || 0;
+      const interested = parseInt(document.getElementById("er-interested").value, 10) || 0;
+
+      if (offCalls + noResponse + notInterested + interested !== totalCalls) {
+        showToast(
+          `Call count mismatch: ${offCalls}+${noResponse}+${notInterested}+${interested} = ${offCalls + noResponse + notInterested + interested} (Total ${totalCalls} hona chahiye).`,
+          "error"
+        );
+        return;
+      }
+
+      let routedDept = null;
+      if (interested > 0) {
+        const name = document.getElementById("lead-name").value.trim();
+        const phone = document.getElementById("lead-phone").value.trim();
+        const product = document.getElementById("lead-product").value;
+        const amount = document.getElementById("lead-amount").value.trim() || "₹5,00,000";
+        const nextFollowup = document.getElementById("lead-followup").value.trim() || "04/12/2026";
+        routedDept = getDepartmentForProduct(product);
+
+        if (!name || !/^\d{10}$/.test(phone)) {
+          showToast("Interested lead ke liye Customer Name aur 10-digit Phone mandatory hai!", "error");
+          return;
+        }
+
+        const newLeadId = "LD-" + (100 + state.leads.length + 1);
+        state.leads.unshift({
+          id: newLeadId,
+          customerName: name,
+          phone,
+          product,
+          department: routedDept,
+          amount,
+          telecaller: state.selectedCaller,
+          nextFollowup,
+          salesStatus: "Meeting Scheduled",
+          docsHandedOver: false,
+          docs: ["KYC"],
+          salesRemarks: "Fresh lead from Telecaller; initial call/meeting pending.",
+          lender: routedDept === "Secured (HL/LAP)" ? "Canara Bank" : routedDept === "Unsecured (BL/PL)" ? "Piramal Finance" : "HDFC Bank",
+          opsStage: "Docs Received",
+          lanNumber: "",
+          opsRemarks: `Auto-routed to ${routedDept} Desk from ${state.selectedCaller}.`,
+          timeline: [
+            `07:05 PM • Telecaller (${state.selectedCaller}) auto-routed ${product} (${newLeadId}) to Sales Team & Operations [${routedDept} Desk]`
+          ]
+        });
+
+        // Pre-select matching Ops department tab so user can immediately inspect it
+        state.opsDepartmentTab = routedDept;
+      }
+
+      const idx = state.eveningReports.findIndex(
+        r => r.date === "03/12/2026" && r.caller === state.selectedCaller
+      );
+      const reportObj = {
+        id: idx >= 0 ? state.eveningReports[idx].id : "er-" + Date.now(),
+        date: "03/12/2026",
+        caller: state.selectedCaller,
+        totalCalls,
+        offCalls,
+        noResponse,
+        notInterested,
+        interested,
+        submittedAt: "07:05 PM"
+      };
+
+      if (idx >= 0) state.eveningReports[idx] = reportObj;
+      else state.eveningReports.push(reportObj);
+
+      saveState();
+      updateFooterCounter();
+      showToast(
+        interested > 0
+          ? `Auto-routed to Operations [${routedDept} Desk] & visible to Sales Team!`
+          : `Evening Report saved!`,
+        "success"
+      );
+      render();
+    }
+
+    // =========================================================================
+    // ROLE 2: SALES TEAM RENDER & ACTIONS (Parallel Updates on Routed Leads)
+    // =========================================================================
+    function setSalesFilter(filter) {
+      state.salesFilter = filter;
+      saveState();
+      render();
+    }
+
+    function renderSales() {
+      const filters = ["ALL", "Secured (HL/LAP)", "Unsecured (BL/PL)", "Car Loan"];
+      const filteredLeads = state.salesFilter === "ALL"
+        ? state.leads
+        : state.leads.filter(l => l.department === state.salesFilter);
+
+      return `
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-slate-800">Sales Team — Shared Lead Queue</h2>
+              <p class="text-[11px] text-slate-500">Live updates sync directly with Department Operations</p>
+            </div>
+            <span class="bg-sky-50 text-[#1e3a5f] text-xs font-bold px-2.5 py-1 rounded-full">${filteredLeads.length} Leads</span>
+          </div>
+
+          <!-- Department Filter Pills -->
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pt-1">
+            ${filters.map(f => `
+              <button onclick="setSalesFilter('${f}')" class="whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition ${
+                state.salesFilter === f
+                  ? "bg-[#1e3a5f] text-white border-[#1e3a5f]"
+                  : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+              }">
+                ${f === "ALL" ? "All Leads (" + state.leads.length + ")" : f}
+              </button>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          ${filteredLeads.map(lead => `
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[11px] font-bold text-slate-400">${lead.id}</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border ${getDeptBadgeClass(lead.department)}">
+                      ${lead.department}
+                    </span>
+                  </div>
+                  <h3 class="text-sm font-bold text-slate-800 mt-1">${lead.customerName}</h3>
+                  <p class="text-xs text-slate-600">${lead.product} • <span class="font-semibold text-[#1e3a5f]">${lead.amount}</span></p>
+                  <p class="text-[11px] text-slate-400 mt-0.5">Tel: ${lead.phone} • Caller: <b>${lead.telecaller}</b> • F/U: ${lead.nextFollowup}</p>
+                </div>
+                <div class="text-right space-y-1">
+                  <span class="block text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                    Ops: ${lead.opsStage}
+                  </span>
+                  <span class="block text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                    lead.docsHandedOver
+                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                      : "bg-amber-50 text-amber-700 border border-amber-200"
+                  }">
+                    ${lead.docsHandedOver ? "Docs Handed Over ✓" : lead.salesStatus}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Live Operations Feedback Banner (Two-Way Sync) -->
+              ${lead.opsRemarks ? `
+                <div class="bg-sky-50/80 border border-sky-200 rounded-xl px-3 py-2 text-[11px] text-sky-900">
+                  <span class="font-bold">Live Ops Update (${lead.lender}):</span> ${lead.opsRemarks}
+                </div>
+              ` : ""}
+
+              <!-- Meeting / Visit Status Selector -->
+              <div class="grid grid-cols-2 gap-2 items-center pt-1 border-t border-slate-100">
+                <label class="text-xs font-semibold text-slate-600">Meeting / Visit Status:</label>
+                <select onchange="updateSalesStatus('${lead.id}', this.value)" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-semibold bg-slate-50">
+                  ${["Meeting Scheduled", "Meeting Done", "Docs Pending", "Rescheduled", "Not Eligible"].map(st =>
+                    `<option value="${st}" ${lead.salesStatus === st ? "selected" : ""}>${st}</option>`
+                  ).join("")}
+                </select>
+              </div>
+
+              <!-- Document Checklist -->
+              <div>
+                <p class="text-[11px] font-semibold text-slate-500 mb-1.5">Documents Collected (Synced with Ops):</p>
+                <div class="flex flex-wrap gap-1.5">
+                  ${["KYC", "Bank Statement", "Income Docs", "RC / Property Docs"].map(doc => {
+                    const checked = lead.docs.includes(doc);
+                    return `
+                      <button type="button" onclick="toggleLeadDoc('${lead.id}', '${doc}')" class="text-[11px] px-2.5 py-1 rounded-lg border font-medium transition ${
+                        checked
+                          ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+                          : "bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100"
+                      }">
+                        ${checked ? "✓ " : "+ "}${doc}
+                      </button>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+
+              <!-- Sales Field Remarks Input -->
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Sales Field Remarks (Visible to Ops)</label>
+                <div class="flex gap-2">
+                  <input type="text" id="sales-rem-${lead.id}" value="${lead.salesRemarks || ""}" placeholder="e.g., Customer visited, salary slips collected" class="flex-1 rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]" />
+                  <button type="button" onclick="saveSalesRemark('${lead.id}')" class="bg-slate-800 text-white text-xs font-semibold px-3 py-1.5 rounded-xl hover:bg-slate-700">
+                    Update
+                  </button>
+                </div>
+              </div>
+
+              <!-- Handover Docs Confirmation -->
+              <div class="pt-1">
+                ${lead.docsHandedOver ? `
+                  <div class="w-full text-center py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200">
+                    ✓ Docs Handed Over to ${lead.department} Ops Desk
+                  </div>
+                ` : `
+                  <button type="button" onclick="markDocsHandedOver('${lead.id}')" class="w-full bg-[#1e3a5f] hover:bg-[#152a45] text-white font-semibold py-2.5 rounded-xl text-xs shadow-sm transition">
+                    Mark "Docs Handed Over to Ops" →
+                  </button>
+                `}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function updateSalesStatus(leadId, newStatus) {
+      const lead = state.leads.find(l => l.id === leadId);
+      if (lead) {
+        lead.salesStatus = newStatus;
+        lead.timeline.push(`Sales updated meeting/visit status to "${newStatus}"`);
+        saveState();
+        showToast(`${lead.customerName}: Sales status "${newStatus}" synced to Ops.`, "success");
+        render();
+      }
+    }
+
+    function toggleLeadDoc(leadId, docName) {
+      const lead = state.leads.find(l => l.id === leadId);
+      if (!lead) return;
+      if (lead.docs.includes(docName)) {
+        lead.docs = lead.docs.filter(d => d !== docName);
+      } else {
+        lead.docs.push(docName);
+      }
+      saveState();
+      render();
+    }
+
+    function saveSalesRemark(leadId) {
+      const lead = state.leads.find(l => l.id === leadId);
+      const input = document.getElementById(`sales-rem-${leadId}`);
+      if (lead && input) {
+        lead.salesRemarks = input.value.trim();
+        lead.timeline.push(`Sales note: "${lead.salesRemarks}"`);
+        saveState();
+        showToast("Sales field remark synced to Operations Desk!", "success");
+        render();
+      }
+    }
+
+    function markDocsHandedOver(leadId) {
+      const lead = state.leads.find(l => l.id === leadId);
+      if (!lead) return;
+      if (lead.docs.length < 2) {
+        showToast("Kam se kam 2 documents tick karein before handing over to Ops!", "warning");
+        return;
+      }
+      lead.salesStatus = "Meeting Done";
+      lead.docsHandedOver = true;
+      lead.timeline.push(`Sales handed over ${lead.docs.length} docs to ${lead.department} Ops Desk`);
+      saveState();
+      showToast(`${lead.customerName} ke docs ${lead.department} Ops Desk par confirm ho gaye!`, "success");
+      render();
+    }
+
+    // =========================================================================
+    // ROLE 3: OPERATIONS TEAM RENDER & ACTIONS (Department-Wise Desks)
+    // =========================================================================
+    function switchOpsDepartment(deptId) {
+      state.opsDepartmentTab = deptId;
+      saveState();
+      render();
+    }
+
+    function renderOperations() {
+      const deptFiles = state.leads.filter(l => l.department === state.opsDepartmentTab);
+
+      return `
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-slate-800">Operations — Department Desks</h2>
+              <p class="text-[11px] text-slate-500">Auto-routed leads + live Sales team updates</p>
+            </div>
+            <span class="bg-emerald-50 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded-full">${deptFiles.length} Files</span>
+          </div>
+
+          <!-- 3 Department Sub-Tabs -->
+          <div class="grid grid-cols-3 gap-1.5 pt-1">
+            ${OPS_DEPARTMENTS.map(dept => {
+              const count = state.leads.filter(l => l.department === dept.id).length;
+              const active = state.opsDepartmentTab === dept.id;
+              return `
+                <button onclick="switchOpsDepartment('${dept.id}')" class="py-2 px-1.5 rounded-xl text-[11px] font-bold border transition text-center ${
+                  active
+                    ? "bg-[#1e3a5f] text-white border-[#1e3a5f] shadow-sm"
+                    : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                }">
+                  ${dept.label} (${count})
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
+        ${deptFiles.length === 0 ? `
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-xs text-slate-500">
+            Is department (${state.opsDepartmentTab}) mein abhi koi lead nahi hai.
+          </div>
+        ` : `
+          <div class="space-y-3">
+            ${deptFiles.map(file => `
+              <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-[11px] font-bold text-[#1e3a5f]">${file.id}</span>
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border ${getDeptBadgeClass(file.department)}">
+                        ${file.department}
+                      </span>
+                    </div>
+                    <h3 class="text-sm font-bold text-slate-800 mt-1">${file.customerName}</h3>
+                    <p class="text-xs text-slate-600">${file.product} • <b>${file.amount}</b></p>
+                    <p class="text-[11px] text-slate-400">Tel: ${file.phone} • Telecaller: <b>${file.telecaller}</b></p>
+                  </div>
+                  <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${
+                    file.opsStage === "Disbursed" || file.opsStage === "Sanctioned"
+                      ? "bg-emerald-100 text-emerald-800"
+                      : file.opsStage === "Query / Hold"
+                      ? "bg-rose-100 text-rose-800"
+                      : "bg-sky-100 text-[#1e3a5f]"
+                  }">
+                    ${file.opsStage}
+                  </span>
+                </div>
+
+                <!-- Live Sales Team Status & Docs Box (Visible directly to Ops) -->
+                <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5 text-[11px] space-y-1">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-amber-900">Sales Update: ${file.salesStatus}</span>
+                    <span class="font-semibold ${file.docsHandedOver ? "text-emerald-700" : "text-amber-700"}">
+                      ${file.docsHandedOver ? "Docs Handed Over ✓" : "Docs In Progress"}
+                    </span>
+                  </div>
+                  <p class="text-slate-700"><b>Collected:</b> ${file.docs.length ? file.docs.join(", ") : "None yet"}</p>
+                  ${file.salesRemarks ? `<p class="text-slate-600 italic">"${file.salesRemarks}"</p>` : ""}
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Bank / Lender</label>
+                    <select onchange="updateOpsField('${file.id}', 'lender', this.value)" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-semibold bg-slate-50">
+                      ${LENDERS.map(b => `<option value="${b}" ${file.lender === b ? "selected" : ""}>${b}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Current File Stage</label>
+                    <select onchange="updateOpsField('${file.id}', 'opsStage', this.value)" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-semibold bg-slate-50">
+                      ${OPS_STAGES.map(st => `<option value="${st}" ${file.opsStage === st ? "selected" : ""}>${st}</option>`).join("")}
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-500 mb-1">App / LAN No.</label>
+                    <input type="text" id="ops-lan-${file.id}" value="${file.lanNumber || ""}" placeholder="LAN-123" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]" />
+                  </div>
+                  <div class="col-span-2">
+                    <label class="block text-[10px] font-semibold text-slate-500 mb-1">Ops Query / Stage Note (Visible to Sales)</label>
+                    <div class="flex gap-1.5">
+                      <input type="text" id="ops-rem-${file.id}" value="${file.opsRemarks || ""}" placeholder="e.g., Login done / Query raised" class="flex-1 rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]" />
+                      <button type="button" onclick="saveOpsDetails('${file.id}')" class="bg-[#1e3a5f] text-white text-xs font-semibold px-3 py-1.5 rounded-xl hover:bg-[#152a45]">
+                        Save
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `}
+      `;
+    }
+
+    function updateOpsField(leadId, field, value) {
+      const lead = state.leads.find(l => l.id === leadId);
+      if (lead) {
+        lead[field] = value;
+        lead.timeline.push(`${lead.department} Ops updated ${field === "lender" ? "Lender" : "Stage"} to "${value}"`);
+        saveState();
+        showToast(`${lead.customerName}: ${field === "lender" ? "Bank" : "Stage"} updated to ${value}`, "success");
+        render();
+      }
+    }
+
+    function saveOpsDetails(leadId) {
+      const lead = state.leads.find(l => l.id === leadId);
+      const remInput = document.getElementById(`ops-rem-${leadId}`);
+      const lanInput = document.getElementById(`ops-lan-${leadId}`);
+      if (lead && remInput) {
+        lead.opsRemarks = remInput.value.trim();
+        if (lanInput) lead.lanNumber = lanInput.value.trim();
+        lead.timeline.push(`${lead.department} Ops note: "${lead.opsRemarks}"`);
+        saveState();
+        showToast("Operations LAN & remark synced to Sales & Admin!", "success");
+        render();
+      }
+    }
+
+    // =========================================================================
+    // ROLE 4: ADMIN / MD DASHBOARD RENDER & CSV EXPORT
+    // =========================================================================
+    function renderAdmin() {
+      const totalCalls = state.eveningReports.reduce((acc, r) => acc + r.totalCalls, 0);
+      const totalInterested = state.eveningReports.reduce((acc, r) => acc + r.interested, 0);
+      const securedCount = state.leads.filter(l => l.department === "Secured (HL/LAP)").length;
+      const unsecuredCount = state.leads.filter(l => l.department === "Unsecured (BL/PL)").length;
+      const carCount = state.leads.filter(l => l.department === "Car Loan").length;
+      const sanctionedOrDisbursed = state.leads.filter(l => ["Sanctioned", "Disbursed"].includes(l.opsStage)).length;
+
+      return `
+        <!-- MD Top Summary & Export -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-800">MD / Admin Live Dashboard</h2>
+              <p class="text-[11px] text-slate-500">Department-Wise Auto-Routed Pipeline</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="resetDemoData()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold px-2.5 py-2 rounded-xl transition">
+                Reset
+              </button>
+              <button onclick="exportToCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-xl shadow-sm transition">
+                ⬇ CSV
+              </button>
+            </div>
+          </div>
+
+          <!-- Department-Wise Pipeline Breakdown -->
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <div class="bg-indigo-50 p-2.5 rounded-xl border border-indigo-200 text-center">
+              <span class="block text-[10px] font-bold text-indigo-700 uppercase">Secured HL/LAP</span>
+              <span class="text-base font-bold text-indigo-900">${securedCount} Files</span>
+            </div>
+            <div class="bg-purple-50 p-2.5 rounded-xl border border-purple-200 text-center">
+              <span class="block text-[10px] font-bold text-purple-700 uppercase">Unsecured BL/PL</span>
+              <span class="text-base font-bold text-purple-900">${unsecuredCount} Files</span>
+            </div>
+            <div class="bg-sky-50 p-2.5 rounded-xl border border-sky-200 text-center">
+              <span class="block text-[10px] font-bold text-sky-700 uppercase">Car Loan Desk</span>
+              <span class="text-base font-bold text-sky-900">${carCount} Files</span>
+            </div>
+          </div>
+
+          <!-- Overall Funnel KPIs -->
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-slate-50 p-2 rounded-xl border border-slate-200 text-center">
+              <span class="block text-[10px] font-semibold text-slate-500">Total Calls</span>
+              <span class="text-sm font-bold text-[#1e3a5f]">${totalCalls}</span>
+            </div>
+            <div class="bg-emerald-50 p-2 rounded-xl border border-emerald-200 text-center">
+              <span class="block text-[10px] font-semibold text-emerald-700">Interested</span>
+              <span class="text-sm font-bold text-emerald-800">${totalInterested}</span>
+            </div>
+            <div class="bg-amber-50 p-2 rounded-xl border border-amber-200 text-center">
+              <span class="block text-[10px] font-semibold text-amber-700">Sanctioned+</span>
+              <span class="text-sm font-bold text-amber-900">${sanctionedOrDisbursed}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Today's Submission Compliance (03 Dec 2026) -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">03 Dec 2026 — Telecaller Compliance</h3>
+          <div class="divide-y divide-slate-100">
+            ${TEAM_CALLERS.map(caller => {
+              const mDone = state.morningCommitments.some(m => m.date === "03/12/2026" && m.caller === caller);
+              const eDone = state.eveningReports.some(e => e.date === "03/12/2026" && e.caller === caller);
+              return `
+                <div class="py-2 flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-800">${caller}</span>
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                      mDone ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+                    }">
+                      AM: ${mDone ? "✓" : "Pending"}
+                    </span>
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                      eDone ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-500"
+                    }">
+                      PM: ${eDone ? "✓" : "Due 7PM"}
+                    </span>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
+        <!-- Full End-to-End Activity Timeline Per Lead -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">End-to-End Lead Routing & Activity Log</h3>
+          <div class="space-y-2.5">
+            ${state.leads.map(l => `
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <span class="font-bold text-slate-800">${l.customerName}</span>
+                    <span class="text-[11px] text-slate-500"> • ${l.amount}</span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${getDeptBadgeClass(l.department)}">
+                    ${l.department}
+                  </span>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-slate-600">
+                  <span>Sales: <b>${l.salesStatus}</b></span>
+                  <span>Ops (${l.lender}): <b>${l.opsStage}</b></span>
+                </div>
+                <div class="pt-1 border-t border-slate-200/70 space-y-0.5">
+                  ${(l.timeline || []).slice(-2).map(ev => `
+                    <p class="text-[10px] text-slate-500 leading-tight">• ${ev}</p>
+                  `).join("")}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function exportToCSV() {
+      const headers = ["Lead ID", "Customer Name", "Phone", "Loan Product", "Operations Department", "Amount", "Telecaller", "Sales Status", "Docs Handed Over", "Lender", "Ops Stage", "LAN Number", "Sales Remarks", "Ops Remarks"];
+      const rows = state.leads.map(l => [
+        l.id, l.customerName, l.phone, l.product, l.department, l.amount.replace(/,/g, ""),
+        l.telecaller, l.salesStatus, l.docsHandedOver ? "Yes" : "No",
+        l.lender, l.opsStage, l.lanNumber,
+        `"${(l.salesRemarks || "").replace(/"/g, '""')}"`,
+        `"${(l.opsRemarks || "").replace(/"/g, '""')}"`
+      ]);
+      const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", "WASUREKHA_Department_Pipeline_03Dec2026.csv");
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast("Department-wise CSV report download ho gayi!", "success");
+    }
+
+    // =========================================================================
+    // MAIN RENDER & BOOTSTRAP
+    // =========================================================================
+    window.switchRole = switchRole;
+    window.setTelecallerTab = setTelecallerTab;
+    window.selectCaller = selectCaller;
+    window.handleMorningSubmit = handleMorningSubmit;
+    window.handleEveningSubmit = handleEveningSubmit;
+    window.toggleInterestedLeadBox = toggleInterestedLeadBox;
+    window.updateRoutingPreview = updateRoutingPreview;
+    window.setSalesFilter = setSalesFilter;
+    window.updateSalesStatus = updateSalesStatus;
+    window.toggleLeadDoc = toggleLeadDoc;
+    window.saveSalesRemark = saveSalesRemark;
+    window.markDocsHandedOver = markDocsHandedOver;
+    window.switchOpsDepartment = switchOpsDepartment;
+    window.updateOpsField = updateOpsField;
+    window.saveOpsDetails = saveOpsDetails;
+    window.exportToCSV = exportToCSV;
+    window.resetDemoData = resetDemoData;
+    window.hideToast = hideToast;
+
+    function render() {
+      try {
+        // Update top role tab active styling
+        ["telecaller", "sales", "operations", "admin"].forEach(role => {
+          const btn = document.getElementById(`role-btn-${role}`);
+          if (!btn) return;
+          if (state.activeRole === role) {
+            btn.className = "role-btn py-2 px-1 rounded-lg transition text-center bg-white text-[#1e3a5f] shadow-sm";
+          } else {
+            btn.className = "role-btn py-2 px-1 rounded-lg transition text-center text-sky-100 hover:bg-white/10";
+          }
+        });
+
+        const container = document.getElementById("app-content");
+        if (!container) return;
+
+        if (state.activeRole === "telecaller") {
+          container.innerHTML = renderTelecaller();
+          toggleInterestedLeadBox();
+          updateRoutingPreview();
+        } else if (state.activeRole === "sales") {
+          container.innerHTML = renderSales();
+        } else if (state.activeRole === "operations") {
+          container.innerHTML = renderOperations();
+        } else {
+          container.innerHTML = renderAdmin();
+        }
+
+        updateFooterCounter();
+      } catch (err) {
+        console.error("Render error:", err);
+      }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", render);
+    } else {
+      render();
+    }
+  </script>
+</body>
+</html>
